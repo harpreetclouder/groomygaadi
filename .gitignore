@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+/services/api/bin/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# go
+*.test
+*.out
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# test artifacts
+playwright-report/
+test-results/
+
+# local infra data
+/infra/.data/
