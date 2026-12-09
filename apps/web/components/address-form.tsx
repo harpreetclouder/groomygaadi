@@ -172,7 +172,7 @@ export function AddressForm({ address, onDone, onCancel }: Props) {
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6 border border-line bg-surface p-5">
       <h2 className="type-title-m">{address ? "Edit address" : "Add an address"}</h2>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <TextField
           label="Label"
           hint="For example Home or Office."
@@ -190,7 +190,7 @@ export function AddressForm({ address, onDone, onCancel }: Props) {
           onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
           error={errors.pincode}
         />
-        <div className="sm:col-span-2">
+        <div className="lg:col-span-2">
           <TextField
             label="Address line 1"
             hint="Flat or house number, building and street."
@@ -218,7 +218,7 @@ export function AddressForm({ address, onDone, onCancel }: Props) {
           onChange={(e) => setLandmark(e.target.value)}
           error={errors.landmark}
         />
-        <div className="sm:col-span-2">
+        <div className="lg:col-span-2">
           <TextField
             label="Access notes"
             optional

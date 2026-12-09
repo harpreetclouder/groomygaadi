@@ -136,7 +136,7 @@ export function VehicleForm({ vehicle, onDone, onCancel }: Props) {
         </div>
       )}
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <TextField
           label="Registration number"
           autoCapitalize="characters"
