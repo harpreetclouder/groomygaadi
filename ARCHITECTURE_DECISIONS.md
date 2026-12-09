@@ -269,4 +269,4 @@ Recorded before identity work so every deviation from Sprint 0 is explicit. No o
     - **Chivo Mono self-hosted** (`apps/web/app/fonts/`, OFL). Newsreader and Archivo load via `next/font/google`.
     - **Still deferred:** admin MECHANIC/STAFF provisioning (S2), media presign/complete (needs MinIO, ADR-013), pricing engine,
       idempotency middleware, River worker, general rate limiting, `Stepper`/`Timeline`/`Sheet`/`Toast` primitives (S2).
-    - **Interim AI hero image not yet generated.** The establishing band is left out until the image exists (DESIGN_SYSTEM §13).
+    - **Interim AI imagery wired (2026-12-09).** The homepage establishing band uses `hero-doorstep-service.jpg` at 1024 px. This is below the 3200 px master minimum in DESIGN_SYSTEM §13 and is tracked there as an open gap.

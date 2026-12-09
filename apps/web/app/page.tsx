@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Notice } from "@groomygaadi/ui";
@@ -74,6 +75,19 @@ export default async function HomePage() {
         </div>
         <HeroElevation />
       </section>
+
+      <figure className="mt-10 md:mt-16">
+        <div className="relative aspect-[4/5] overflow-hidden border border-line bg-surface-sunken md:aspect-[21/9]">
+          <Image
+            src="/brand/hero-doorstep-service.jpg"
+            alt="A mechanic kneels beside the front wheel of a parked silver hatchback on a Bangalore residential street, with a tool case on a mat."
+            fill
+            sizes="100vw"
+            className="object-cover [object-position:68%_50%] md:[object-position:50%_50%]"
+          />
+        </div>
+        <figcaption className="type-caption mt-3 text-fg-tertiary">Illustrative photo. Not a specific vehicle or technician.</figcaption>
+      </figure>
 
       <section aria-labelledby="how" className="mt-section">
         <SectionHead index="01" id="how" title="How a visit works" />

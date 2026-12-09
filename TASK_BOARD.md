@@ -23,7 +23,7 @@ Flow: BACKLOG → READY → IN_PROGRESS → REVIEW → TESTING → DONE. Owner =
 | S1-04 | Customers (profile, addresses), Vehicles (make/model catalogue), media upload (presign/complete) | A3 | IN_PROGRESS | S1-03 | Profile, vehicles, addresses done. Media presign not built (needs MinIO, ADR-013) |
 | S1-05 | Service catalogue + pricing engine + seed (12 categories, DRAFT prices) | A3 | IN_PROGRESS | S1-02 | Catalogue and seed done (all DRAFT). Pricing engine deferred (ADR-019 §10) |
 | S1-06 | `packages/ui` implementation (tokens, Tailwind theme, primitives) | A1 | IN_PROGRESS | S0-05, S1-01 | Done: Button, TextField, SelectField, OtpInput, StatusChip, Notice, Skeleton (10 tests). Pending: Stepper, Timeline, Sheet, Toast (S2) |
-| S1-07 | Web: homepage, catalogue, service detail, login/OTP, profile, addresses, vehicles | A2 | REVIEW | S1-03..06 | All routes build and were smoke-tested in the browser and through the API. Responsive check passed at 390 px and 768 px (no overflow). Open: interim AI hero image (generation failed twice) |
+| S1-07 | Web: homepage, catalogue, service detail, login/OTP, profile, addresses, vehicles | A2 | REVIEW | S1-03..06 | All routes build and were smoke-tested in the browser and through the API. Responsive check passed at 390 px and 768 px (no overflow). Homepage establishing band wired with the interim 1024 px hero (4:5 mobile / 21:9 desktop, verified at 390 and 1280 px). Open: hires masters ≥3200 px (DESIGN_SYSTEM §13) and `delivery-key-handover.jpg` |
 | S1-08 | Backend integration tests (auth, RBAC, vehicles, catalogue, addresses) + test harness | A7 | REVIEW | S1-02 | `make test` green. Addresses tests added |
 
 ## Sprint 2 — Booking & scheduling
