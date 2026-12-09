@@ -1,0 +1,947 @@
+openapi: 3.0.3
+info:
+  title: GroomyGaadi API
+  version: 1.0.0-draft
+  description: |
+    GroomyGaadi South Bangalore MVP API (Sprint 1–2 full contract; Sprint 3–5 inventory in `packages/contracts/ENDPOINTS.md`).
+    Conventions per ADR-009: `/v1`, `snake_case`, RFC 9457 `application/problem+json`, cursor pagination, `Idempotency-Key`, `If-Match`.
+servers:
+  - url: /
+tags:
+  - name: System
+  - name: Auth
+  - name: Public
+  - name: Customer
+  - name: Vehicles
+  - name: Bookings
+  - name: Mechanic
+  - name: Ops
+  - name: Webhooks
+  - name: Test
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: gg_session
+    realtimeTicket:
+      type: apiKey
+      in: query
+      name: ticket
+  parameters:
+    IdempotencyKey: {$ref: './components/parameters.yaml#/IdempotencyKey'}
+    IfMatch: {$ref: './components/parameters.yaml#/IfMatch'}
+    Cursor: {$ref: './components/parameters.yaml#/Cursor'}
+    Limit: {$ref: './components/parameters.yaml#/Limit'}
+  responses:
+    BadRequest: {$ref: './components/responses.yaml#/BadRequest'}
+    Unauthorized: {$ref: './components/responses.yaml#/Unauthorized'}
+    Forbidden: {$ref: './components/responses.yaml#/Forbidden'}
+    NotFound: {$ref: './components/responses.yaml#/NotFound'}
+    Conflict: {$ref: './components/responses.yaml#/Conflict'}
+    Gone: {$ref: './components/responses.yaml#/Gone'}
+    UnprocessableEntity: {$ref: './components/responses.yaml#/UnprocessableEntity'}
+    TooManyRequests: {$ref: './components/responses.yaml#/TooManyRequests'}
+    NotImplemented: {$ref: './components/responses.yaml#/NotImplemented'}
+    InternalError: {$ref: './components/responses.yaml#/InternalError'}
+paths:
+  /healthz:
+    get:
+      operationId: systemHealthz
+      tags: [System]
+      summary: Liveness probe
+      security: []
+      responses:
+        '200': {description: OK}
+  /readyz:
+    get:
+      operationId: systemReadyz
+      tags: [System]
+      summary: Readiness probe (DB + worker)
+      security: []
+      responses:
+        '200': {description: Ready}
+        '503': {description: Not ready}
+
+  # --- Auth ---
+  /v1/auth/otp/request:
+    post:
+      operationId: authRequestOtp
+      tags: [Auth]
+      summary: Request OTP (generic 202 response to prevent enumeration)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone_e164, audience]
+              properties:
+                phone_e164: {type: string}
+                audience: {type: string, enum: [CUSTOMER, MECHANIC, STAFF]}
+      responses:
+        '202':
+          description: OTP challenge accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge_id: {$ref: './components/schemas/common.yaml#/Uuid'}
+                  resend_after_seconds: {type: integer}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /v1/auth/otp/verify:
+    post:
+      operationId: authVerifyOtp
+      tags: [Auth]
+      summary: Verify OTP and set httpOnly gg_session cookie
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_id, code]
+              properties:
+                challenge_id: {$ref: './components/schemas/common.yaml#/Uuid'}
+                code: {type: string, minLength: 6, maxLength: 6}
+                device_label: {type: string}
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/UserSummary'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /v1/auth/logout:
+    post:
+      operationId: authLogout
+      tags: [Auth]
+      summary: Revoke current session
+      security: [{cookieAuth: []}]
+      responses:
+        '204': {description: Logged out}
+  /v1/auth/sessions:
+    get:
+      operationId: authListSessions
+      tags: [Auth]
+      summary: List active sessions for current user
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: './components/schemas/domain.yaml#/Session'}
+  /v1/auth/sessions/{session_id}:
+    delete:
+      operationId: authRevokeSession
+      tags: [Auth]
+      summary: Revoke a specific session
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '204': {description: Revoked}
+  /v1/auth/sessions/revoke-others:
+    post:
+      operationId: authRevokeOtherSessions
+      tags: [Auth]
+      summary: Revoke all sessions except current
+      security: [{cookieAuth: []}]
+      responses:
+        '204': {description: Revoked}
+
+  # --- Public ---
+  /v1/public/categories:
+    get:
+      operationId: publicListCategories
+      tags: [Public]
+      summary: List active service categories
+      security: []
+      responses:
+        '200':
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: './components/schemas/domain.yaml#/ServiceCategory'}
+  /v1/public/services:
+    get:
+      operationId: publicListServices
+      tags: [Public]
+      summary: List active services
+      security: []
+      parameters:
+        - name: category_id
+          in: query
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+        - name: zone_id
+          in: query
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200':
+          description: Services
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: './components/schemas/domain.yaml#/ServiceSummary'}
+  /v1/public/services/{service_id}:
+    get:
+      operationId: publicGetService
+      tags: [Public]
+      summary: Service detail with optional segment-computed price
+      security: []
+      parameters:
+        - name: service_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+        - name: vehicle_model_id
+          in: query
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200':
+          description: Service detail
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/ServiceSummary'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /v1/public/vehicle-makes:
+    get:
+      operationId: publicListVehicleMakes
+      tags: [Public]
+      summary: List vehicle makes
+      security: []
+      responses:
+        '200': {description: Vehicle makes}
+  /v1/public/vehicle-makes/{make_id}/models:
+    get:
+      operationId: publicListVehicleModels
+      tags: [Public]
+      summary: List models for a make
+      security: []
+      parameters:
+        - name: make_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200': {description: Vehicle models}
+  /v1/public/serviceability/check:
+    post:
+      operationId: publicCheckServiceability
+      tags: [Public]
+      summary: Check whether a map pin / pincode is serviceable in South Bangalore
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [location]
+              properties:
+                location: {$ref: './components/schemas/common.yaml#/GeoPoint'}
+                pincode: {type: string}
+                service_ids:
+                  type: array
+                  items: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200':
+          description: Serviceability result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [serviceable]
+                properties:
+                  serviceable: {type: boolean}
+                  zone: {$ref: './components/schemas/domain.yaml#/Zone'}
+                  reasons:
+                    type: array
+                    items: {type: string}
+  /v1/public/slots:
+    get:
+      operationId: publicListSlots
+      tags: [Public]
+      summary: Advisory slot availability for a zone, services, vehicle and date range
+      security: []
+      parameters:
+        - name: zone_id
+          in: query
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+        - name: from_date
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: to_date
+          in: query
+          required: true
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Available slots
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  days:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date: {type: string, format: date}
+                        slots:
+                          type: array
+                          items: {$ref: './components/schemas/domain.yaml#/SlotOption'}
+  /v1/public/launch-leads:
+    post:
+      operationId: publicCaptureLaunchLead
+      tags: [Public]
+      summary: Capture consented lead for non-serviceable area
+      security: []
+      responses:
+        '201': {description: Lead captured}
+
+  # --- Customer (/v1/me) ---
+  /v1/me/profile:
+    get:
+      operationId: meGetProfile
+      tags: [Customer]
+      summary: Get customer profile
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/UserSummary'}
+    patch:
+      operationId: meUpdateProfile
+      tags: [Customer]
+      summary: Update customer profile
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Updated}
+  /v1/me/addresses:
+    get:
+      operationId: meListAddresses
+      tags: [Customer]
+      summary: List saved addresses
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Addresses}
+    post:
+      operationId: meCreateAddress
+      tags: [Customer]
+      summary: Create saved address
+      security: [{cookieAuth: []}]
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/Address'}
+  /v1/me/addresses/{address_id}:
+    patch:
+      operationId: meUpdateAddress
+      tags: [Customer]
+      summary: Update saved address
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: address_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200': {description: Updated}
+    delete:
+      operationId: meDeleteAddress
+      tags: [Customer]
+      summary: Archive saved address
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: address_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '204': {description: Archived}
+  /v1/me/vehicles:
+    get:
+      operationId: meListVehicles
+      tags: [Vehicles]
+      summary: List customer vehicles
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Vehicles}
+    post:
+      operationId: meCreateVehicle
+      tags: [Vehicles]
+      summary: Add vehicle
+      security: [{cookieAuth: []}]
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/Vehicle'}
+  /v1/me/vehicles/{vehicle_id}:
+    patch:
+      operationId: meUpdateVehicle
+      tags: [Vehicles]
+      summary: Update vehicle
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200': {description: Updated}
+    delete:
+      operationId: meArchiveVehicle
+      tags: [Vehicles]
+      summary: Archive vehicle
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '204': {description: Archived}
+  /v1/me/vehicles/registration-lookup:
+    post:
+      operationId: meLookupVehicleRegistration
+      tags: [Vehicles]
+      summary: Optional registration lookup (501 PROVIDER_NOT_CONFIGURED if unavailable)
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Lookup result}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /v1/me/media:
+    post:
+      operationId: meCreateMediaUpload
+      tags: [Customer]
+      summary: Create media record and presigned PUT URL (ADR-013)
+      security: [{cookieAuth: []}]
+      responses:
+        '201': {description: Presigned upload}
+  /v1/me/media/{media_id}/complete:
+    post:
+      operationId: meCompleteMediaUpload
+      tags: [Customer]
+      summary: Verify uploaded media object
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: media_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200': {description: Verified}
+  /v1/me/booking-drafts:
+    post:
+      operationId: meCreateBookingDraft
+      tags: [Bookings]
+      summary: Save booking draft for failed-booking recovery
+      security: [{cookieAuth: []}]
+      responses:
+        '201': {description: Draft saved}
+  /v1/me/booking-holds:
+    post:
+      operationId: meCreateBookingHold
+      tags: [Bookings]
+      summary: Reserve slot capacity + mechanic window for 10 min (ADR-005)
+      security: [{cookieAuth: []}]
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      responses:
+        '201':
+          description: Hold created
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/BookingHold'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/UnprocessableEntity'}
+  /v1/me/booking-holds/{hold_id}:
+    delete:
+      operationId: meReleaseBookingHold
+      tags: [Bookings]
+      summary: Release an active hold
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: hold_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '204': {description: Released}
+  /v1/me/bookings:
+    get:
+      operationId: meListBookings
+      tags: [Bookings]
+      summary: List customer bookings (cursor paginated)
+      security: [{cookieAuth: []}]
+      parameters:
+        - {$ref: '#/components/parameters/Cursor'}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200': {description: Bookings page}
+    post:
+      operationId: meConfirmBooking
+      tags: [Bookings]
+      summary: Confirm booking from active hold (transactional, idempotent)
+      security: [{cookieAuth: []}]
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      responses:
+        '201':
+          description: Booking confirmed
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/Booking'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '410': {$ref: '#/components/responses/Gone'}
+  /v1/me/bookings/{booking_id}:
+    get:
+      operationId: meGetBooking
+      tags: [Bookings]
+      summary: Get booking detail
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: booking_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200':
+          description: Booking detail
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/Booking'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /v1/me/bookings/{booking_id}/cancellation-quote:
+    get:
+      operationId: meGetCancellationQuote
+      tags: [Bookings]
+      summary: Get cancellation fee quote per policy
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: booking_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200': {description: Cancellation quote}
+  /v1/me/bookings/{booking_id}/cancel:
+    post:
+      operationId: meCancelBooking
+      tags: [Bookings]
+      summary: Cancel booking and pending reminders
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: booking_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      responses:
+        '200': {description: Cancelled}
+  /v1/me/bookings/{booking_id}/reschedule:
+    post:
+      operationId: meRescheduleBooking
+      tags: [Bookings]
+      summary: Reschedule booking to a new hold and replace reminders
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: booking_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+        - {$ref: '#/components/parameters/IfMatch'}
+      responses:
+        '200': {description: Rescheduled}
+  /v1/me/bookings/{booking_id}/change-address:
+    post:
+      operationId: meChangeBookingAddress
+      tags: [Bookings]
+      summary: Change service address before dispatch
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: booking_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      responses:
+        '200': {description: Address updated}
+  /v1/me/bookings/{booking_id}/timeline:
+    get:
+      operationId: meGetBookingTimeline
+      tags: [Bookings]
+      summary: Get customer-visible booking timeline
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: booking_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200': {description: Timeline}
+  /v1/me/notifications:
+    get:
+      operationId: meListNotifications
+      tags: [Customer]
+      summary: List in-app notifications
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Notifications}
+  /v1/me/consents:
+    get:
+      operationId: meGetConsents
+      tags: [Customer]
+      summary: Get communication consents
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Consents}
+    put:
+      operationId: meUpdateConsents
+      tags: [Customer]
+      summary: Update communication consents
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Updated}
+
+  # --- Mechanic (S2) ---
+  /v1/mechanic/me:
+    get:
+      operationId: mechanicGetMe
+      tags: [Mechanic]
+      summary: Get mechanic profile & verification status
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Mechanic profile}
+  /v1/mechanic/me/availability:
+    put:
+      operationId: mechanicSetAvailability
+      tags: [Mechanic]
+      summary: Set mechanic availability status
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Updated}
+  /v1/mechanic/jobs:
+    get:
+      operationId: mechanicListJobs
+      tags: [Mechanic]
+      summary: List assigned jobs (today/upcoming/completed)
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Jobs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: './components/schemas/domain.yaml#/MechanicJob'}
+  /v1/mechanic/jobs/{assignment_id}:
+    get:
+      operationId: mechanicGetJob
+      tags: [Mechanic]
+      summary: Get job detail (PII masked until ACCEPTED per ADR-011)
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: assignment_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200':
+          description: Job detail
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/MechanicJob'}
+  /v1/mechanic/jobs/{assignment_id}/accept:
+    post:
+      operationId: mechanicAcceptJob
+      tags: [Mechanic]
+      summary: Accept offered job assignment
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: assignment_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      responses:
+        '200': {description: Accepted}
+  /v1/mechanic/jobs/{assignment_id}/reject:
+    post:
+      operationId: mechanicRejectJob
+      tags: [Mechanic]
+      summary: Reject offered job assignment with reason
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: assignment_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      responses:
+        '200': {description: Rejected}
+
+  # --- Ops (S1–S2) ---
+  /v1/ops/dashboard:
+    get:
+      operationId: opsGetDashboard
+      tags: [Ops]
+      summary: Operations overview KPIs
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Dashboard summary}
+  /v1/ops/bookings:
+    get:
+      operationId: opsListBookings
+      tags: [Ops]
+      summary: Filterable operations booking board
+      security: [{cookieAuth: []}]
+      parameters:
+        - {$ref: '#/components/parameters/Cursor'}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200': {description: Bookings}
+  /v1/ops/bookings/{booking_id}/dispatch-suggestions:
+    get:
+      operationId: opsGetDispatchSuggestions
+      tags: [Ops]
+      summary: Ranked eligible mechanics for booking
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: booking_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200': {description: Suggestions}
+  /v1/ops/bookings/{booking_id}/assign:
+    post:
+      operationId: opsAssignMechanic
+      tags: [Ops]
+      summary: Assign or reassign a verified mechanic and offer job
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: booking_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      responses:
+        '200': {description: Assigned}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/ops/escalations:
+    get:
+      operationId: opsListEscalations
+      tags: [Ops]
+      summary: List ops escalations
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Escalations}
+  /v1/ops/escalations/{escalation_id}/acknowledge:
+    post:
+      operationId: opsAckEscalation
+      tags: [Ops]
+      summary: Acknowledge escalation
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: escalation_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200': {description: Acknowledged}
+  /v1/ops/escalations/{escalation_id}/resolve:
+    post:
+      operationId: opsResolveEscalation
+      tags: [Ops]
+      summary: Resolve escalation
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: escalation_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200': {description: Resolved}
+  /v1/ops/mechanics:
+    get:
+      operationId: opsListMechanics
+      tags: [Ops]
+      summary: List mechanics
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Mechanics}
+    post:
+      operationId: opsCreateMechanic
+      tags: [Ops]
+      summary: Onboard mechanic (admin only)
+      security: [{cookieAuth: []}]
+      responses:
+        '201': {description: Created}
+  /v1/ops/mechanics/{mechanic_id}/verify:
+    post:
+      operationId: opsVerifyMechanic
+      tags: [Ops]
+      summary: Approve/reject/suspend mechanic verification
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: mechanic_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '200': {description: Updated}
+  /v1/ops/zones:
+    get:
+      operationId: opsListZones
+      tags: [Ops]
+      summary: List South Bangalore service zones
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Zones}
+    post:
+      operationId: opsCreateZone
+      tags: [Ops]
+      summary: Create service zone
+      security: [{cookieAuth: []}]
+      responses:
+        '201': {description: Created}
+  /v1/ops/catalogue/services:
+    post:
+      operationId: opsUpsertService
+      tags: [Ops]
+      summary: Create or update service catalogue item
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Saved}
+  /v1/ops/settings:
+    get:
+      operationId: opsGetSettings
+      tags: [Ops]
+      summary: Get policy settings (cancellation, hold, reminders, cash)
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Settings}
+    put:
+      operationId: opsUpdateSettings
+      tags: [Ops]
+      summary: Update policy settings
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Updated}
+  /v1/ops/notifications/deliveries:
+    get:
+      operationId: opsListNotificationDeliveries
+      tags: [Ops]
+      summary: Inspect notification deliveries and failures
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Deliveries}
+  /v1/ops/notifications/deliveries/{delivery_id}/retry:
+    post:
+      operationId: opsRetryNotificationDelivery
+      tags: [Ops]
+      summary: Manually retry a failed/dead delivery
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: delivery_id
+          in: path
+          required: true
+          schema: {$ref: './components/schemas/common.yaml#/Uuid'}
+      responses:
+        '202': {description: Retry enqueued}
+  /v1/ops/audit-log:
+    get:
+      operationId: opsListAuditLog
+      tags: [Ops]
+      summary: Query append-only audit log
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: Audit entries}
+
+  # --- Webhooks ---
+  /v1/webhooks/whatsapp:
+    get:
+      operationId: webhookWhatsappVerify
+      tags: [Webhooks]
+      summary: Meta WhatsApp Cloud API webhook verification handshake
+      security: []
+      responses:
+        '200': {description: Challenge echoed}
+    post:
+      operationId: webhookWhatsappEvents
+      tags: [Webhooks]
+      summary: Meta WhatsApp Cloud API delivery status webhook (X-Hub-Signature-256)
+      security: []
+      responses:
+        '200': {description: Accepted}
+  /v1/webhooks/msg91:
+    post:
+      operationId: webhookMsg91Events
+      tags: [Webhooks]
+      summary: MSG91 SMS delivery status webhook
+      security: []
+      responses:
+        '200': {description: Accepted}
+  /v1/webhooks/exotel:
+    post:
+      operationId: webhookExotelEvents
+      tags: [Webhooks]
+      summary: Exotel voice call status webhook
+      security: []
+      responses:
+        '200': {description: Accepted}
+
+  # --- Test-only (local/test only) ---
+  /v1/test/sandbox-outbox:
+    get:
+      operationId: testListSandboxOutbox
+      tags: [Test]
+      summary: Inspect sandbox provider outbox (compiled only for APP_ENV=local|test)
+      security: []
+      responses:
+        '200': {description: Outbox rows}
+  /v1/test/clock:
+    post:
+      operationId: testAdvanceClock
+      tags: [Test]
+      summary: Advance test clock for reminder/expiry tests (local|test only)
+      security: []
+      responses:
+        '200': {description: Clock updated}

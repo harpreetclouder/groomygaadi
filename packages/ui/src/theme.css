@@ -1,0 +1,373 @@
+/*
+ * GroomyGaadi Tailwind v4 theme. Owner: A1.
+ *
+ * App usage (globals.css):
+ *   @import "tailwindcss";
+ *   @import "@groomygaadi/ui/theme.css";   (exact package specifier is set when packages/ui is scaffolded in S1-01)
+ *
+ * `@theme inline` makes utilities emit the --gg-* variable directly (e.g. bg-canvas → var(--gg-color-canvas)),
+ * so scoped overrides like [data-surface="instrument"] and [data-contrast="high"] cascade correctly.
+ *
+ * Tailwind's default colour, font, radius, shadow, easing and breakpoint scales are reset: use only the
+ * semantic names below. Primitives (e.g. --gg-marigold-200) stay reachable via arbitrary values,
+ * e.g. bg-(--gg-marigold-200), and need A1 sign-off.
+ */
+
+@import "./tokens.css";
+
+@theme inline {
+  /* ── Colour: semantic only ── */
+  --color-*: initial;
+
+  --color-canvas: var(--gg-color-canvas);
+  --color-surface: var(--gg-color-surface);
+  --color-surface-sunken: var(--gg-color-surface-sunken);
+  --color-surface-overlay: var(--gg-color-surface-overlay);
+  --color-surface-inverse: var(--gg-color-surface-inverse);
+  --color-surface-accent: var(--gg-color-surface-accent);
+
+  --color-fg: var(--gg-color-fg);
+  --color-fg-secondary: var(--gg-color-fg-secondary);
+  --color-fg-tertiary: var(--gg-color-fg-tertiary);
+  --color-fg-disabled: var(--gg-color-fg-disabled);
+  --color-fg-inverse: var(--gg-color-fg-inverse);
+  --color-fg-accent: var(--gg-color-fg-accent);
+  --color-fg-on-accent: var(--gg-color-fg-on-accent);
+  --color-fg-critical: var(--gg-color-fg-critical);
+  --color-fg-success: var(--gg-color-fg-success);
+  --color-fg-scheduled: var(--gg-color-fg-scheduled);
+
+  --color-line-subtle: var(--gg-color-line-subtle);
+  --color-line: var(--gg-color-line);
+  --color-line-strong: var(--gg-color-line-strong);
+  --color-line-emphasis: var(--gg-color-line-emphasis);
+
+  --color-accent: var(--gg-color-accent);
+  --color-accent-hover: var(--gg-color-accent-hover);
+  --color-accent-pressed: var(--gg-color-accent-pressed);
+  --color-accent-edge: var(--gg-color-accent-edge);
+  --color-focus: var(--gg-color-focus);
+  --color-live: var(--gg-color-live);
+
+  --color-critical: var(--gg-color-critical);
+  --color-critical-hover: var(--gg-color-critical-hover);
+  --color-critical-surface: var(--gg-color-critical-surface);
+  --color-success: var(--gg-color-success);
+  --color-success-surface: var(--gg-color-success-surface);
+
+  --color-status-neutral-bg: var(--gg-status-neutral-bg);
+  --color-status-neutral-fg: var(--gg-status-neutral-fg);
+  --color-status-neutral-border: var(--gg-status-neutral-border);
+  --color-status-neutral-glyph: var(--gg-status-neutral-glyph);
+  --color-status-scheduled-bg: var(--gg-status-scheduled-bg);
+  --color-status-scheduled-fg: var(--gg-status-scheduled-fg);
+  --color-status-scheduled-border: var(--gg-status-scheduled-border);
+  --color-status-scheduled-glyph: var(--gg-status-scheduled-glyph);
+  --color-status-active-bg: var(--gg-status-active-bg);
+  --color-status-active-fg: var(--gg-status-active-fg);
+  --color-status-active-border: var(--gg-status-active-border);
+  --color-status-active-glyph: var(--gg-status-active-glyph);
+  --color-status-attention-bg: var(--gg-status-attention-bg);
+  --color-status-attention-fg: var(--gg-status-attention-fg);
+  --color-status-attention-border: var(--gg-status-attention-border);
+  --color-status-attention-glyph: var(--gg-status-attention-glyph);
+  --color-status-success-bg: var(--gg-status-success-bg);
+  --color-status-success-fg: var(--gg-status-success-fg);
+  --color-status-success-border: var(--gg-status-success-border);
+  --color-status-success-glyph: var(--gg-status-success-glyph);
+  --color-status-critical-bg: var(--gg-status-critical-bg);
+  --color-status-critical-fg: var(--gg-status-critical-fg);
+  --color-status-critical-border: var(--gg-status-critical-border);
+  --color-status-critical-glyph: var(--gg-status-critical-glyph);
+
+  /* ── Fonts ── */
+  --font-*: initial;
+  --font-sans: var(--gg-font-ui);
+  --font-ui: var(--gg-font-ui);
+  --font-display: var(--gg-font-display);
+  --font-mono: var(--gg-font-mono);
+
+  /* ── Type scale (size + line-height + tracking) ── */
+  --text-*: initial;
+  --text-display-xl: var(--gg-text-display-xl);
+  --text-display-xl--line-height: var(--gg-leading-display-xl);
+  --text-display-xl--letter-spacing: var(--gg-tracking-display-xl);
+  --text-display-l: var(--gg-text-display-l);
+  --text-display-l--line-height: var(--gg-leading-display-l);
+  --text-display-l--letter-spacing: var(--gg-tracking-display-l);
+  --text-display-m: var(--gg-text-display-m);
+  --text-display-m--line-height: var(--gg-leading-display-m);
+  --text-display-m--letter-spacing: var(--gg-tracking-display-m);
+  --text-display-s: var(--gg-text-display-s);
+  --text-display-s--line-height: var(--gg-leading-display-s);
+  --text-display-s--letter-spacing: var(--gg-tracking-display-s);
+  --text-title-l: var(--gg-text-title-l);
+  --text-title-l--line-height: var(--gg-leading-title-l);
+  --text-title-l--letter-spacing: var(--gg-tracking-title-l);
+  --text-title-m: var(--gg-text-title-m);
+  --text-title-m--line-height: var(--gg-leading-title-m);
+  --text-title-m--letter-spacing: var(--gg-tracking-title-m);
+  --text-title-s: var(--gg-text-title-s);
+  --text-title-s--line-height: var(--gg-leading-title-s);
+  --text-body-l: var(--gg-text-body-l);
+  --text-body-l--line-height: var(--gg-leading-body-l);
+  --text-body: var(--gg-text-body);
+  --text-body--line-height: var(--gg-leading-body);
+  --text-body-s: var(--gg-text-body-s);
+  --text-body-s--line-height: var(--gg-leading-body-s);
+  --text-label: var(--gg-text-label);
+  --text-label--line-height: var(--gg-leading-label);
+  --text-label--letter-spacing: var(--gg-tracking-label);
+  --text-caption: var(--gg-text-caption);
+  --text-caption--line-height: var(--gg-leading-caption);
+  --text-readout-xl: var(--gg-text-readout-xl);
+  --text-readout-xl--line-height: var(--gg-leading-readout-xl);
+  --text-readout-xl--letter-spacing: var(--gg-tracking-readout-xl);
+  --text-readout-l: var(--gg-text-readout-l);
+  --text-readout-l--line-height: var(--gg-leading-readout-l);
+  --text-readout-l--letter-spacing: var(--gg-tracking-readout-l);
+  --text-readout-m: var(--gg-text-readout-m);
+  --text-readout-m--line-height: var(--gg-leading-readout-m);
+  --text-readout-m--letter-spacing: var(--gg-tracking-readout-m);
+  --text-readout-s: var(--gg-text-readout-s);
+  --text-readout-s--line-height: var(--gg-leading-readout-s);
+
+  --tracking-*: initial;
+  --tracking-tight: -0.015em;
+  --tracking-normal: 0em;
+  --tracking-label: var(--gg-tracking-label);
+  --tracking-wordmark: 0.08em;
+
+  /* ── Breakpoints (mirror tokens.css header) ── */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 30rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+
+  /* ── Containers (max-w-*) — Tailwind's size scale is kept; these are additions ── */
+  --container-measure: var(--gg-measure);
+  --container-content: var(--gg-container-max);
+  --container-ops: var(--gg-container-ops);
+
+  /* ── Spacing: 4px base (p-1 = 4px, p-4 = 16px) + named semantic sizes ── */
+  --spacing: 0.25rem;
+  --spacing-gutter: var(--gg-grid-gutter);
+  --spacing-margin: var(--gg-grid-margin);
+  --spacing-section: var(--gg-section-gap);
+  --spacing-control-s: var(--gg-control-h-s);
+  --spacing-control-m: var(--gg-control-h-m);
+  --spacing-control-l: var(--gg-control-h-l);
+  --spacing-control-xl: var(--gg-control-h-xl);
+  --spacing-target: var(--gg-target-min);
+  --spacing-target-glove: var(--gg-target-glove);
+  --spacing-row: var(--gg-row-h);
+  --spacing-header: var(--gg-header-h);
+  --spacing-bottom-bar: var(--gg-bottom-bar-h);
+
+  /* ── Radius: sharp by default ── */
+  --radius-*: initial;
+  --radius-xs: var(--gg-radius-xs);
+  --radius-sm: var(--gg-radius-s);
+  --radius-pill: var(--gg-radius-pill);
+
+  /* ── Elevation ── */
+  --shadow-*: initial;
+  --shadow-raised: var(--gg-shadow-1);
+  --shadow-overlay: var(--gg-shadow-2);
+
+  /* ── Motion ── */
+  --ease-*: initial;
+  --ease-standard: var(--gg-ease-standard);
+  --ease-enter: var(--gg-ease-enter);
+  --ease-exit: var(--gg-ease-exit);
+  --ease-instrument: var(--gg-ease-instrument);
+  --default-transition-duration: var(--gg-dur-fast);
+  --default-transition-timing-function: var(--gg-ease-standard);
+
+  --animate-*: initial;
+  --animate-live-pulse: gg-live-pulse var(--gg-dur-pulse) var(--gg-ease-enter) infinite;
+  --animate-skeleton: gg-skeleton 1400ms var(--gg-ease-linear) infinite;
+  --animate-tick-progress: gg-tick-progress 900ms var(--gg-ease-linear) infinite;
+}
+
+/* Durations and z-index have no Tailwind theme namespace — use arbitrary values:
+ *   duration-(--gg-dur-base)  ease-standard  z-(--gg-z-sheet)                                    */
+
+@keyframes gg-live-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gg-color-live) 55%, transparent); }
+  70% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--gg-color-live) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gg-color-live) 0%, transparent); }
+}
+
+@keyframes gg-skeleton {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@keyframes gg-tick-progress {
+  0% { background-position: 0 0; }
+  100% { background-position: 24px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-live-pulse,
+  .animate-skeleton,
+  .animate-tick-progress {
+    animation: none;
+  }
+}
+
+/* ── Composite type roles (family + size + leading + tracking + features in one class) ── */
+
+@utility type-display-xl {
+  font-family: var(--gg-font-display);
+  font-weight: var(--gg-weight-display);
+  font-size: var(--gg-text-display-xl);
+  line-height: var(--gg-leading-display-xl);
+  letter-spacing: var(--gg-tracking-display-xl);
+  text-wrap: balance;
+}
+@utility type-display-l {
+  font-family: var(--gg-font-display);
+  font-weight: var(--gg-weight-display);
+  font-size: var(--gg-text-display-l);
+  line-height: var(--gg-leading-display-l);
+  letter-spacing: var(--gg-tracking-display-l);
+  text-wrap: balance;
+}
+@utility type-display-m {
+  font-family: var(--gg-font-display);
+  font-weight: var(--gg-weight-display);
+  font-size: var(--gg-text-display-m);
+  line-height: var(--gg-leading-display-m);
+  letter-spacing: var(--gg-tracking-display-m);
+  text-wrap: balance;
+}
+@utility type-display-s {
+  font-family: var(--gg-font-display);
+  font-weight: var(--gg-weight-regular);
+  font-size: var(--gg-text-display-s);
+  line-height: var(--gg-leading-display-s);
+  letter-spacing: var(--gg-tracking-display-s);
+  text-wrap: balance;
+}
+@utility type-title-l {
+  font-family: var(--gg-font-ui);
+  font-weight: var(--gg-weight-semibold);
+  font-size: var(--gg-text-title-l);
+  line-height: var(--gg-leading-title-l);
+  letter-spacing: var(--gg-tracking-title-l);
+}
+@utility type-title-m {
+  font-family: var(--gg-font-ui);
+  font-weight: var(--gg-weight-semibold);
+  font-size: var(--gg-text-title-m);
+  line-height: var(--gg-leading-title-m);
+  letter-spacing: var(--gg-tracking-title-m);
+}
+@utility type-title-s {
+  font-family: var(--gg-font-ui);
+  font-weight: var(--gg-weight-semibold);
+  font-size: var(--gg-text-title-s);
+  line-height: var(--gg-leading-title-s);
+}
+@utility type-body-l {
+  font-family: var(--gg-font-ui);
+  font-weight: var(--gg-weight-regular);
+  font-size: var(--gg-text-body-l);
+  line-height: var(--gg-leading-body-l);
+}
+@utility type-body {
+  font-family: var(--gg-font-ui);
+  font-weight: var(--gg-weight-regular);
+  font-size: var(--gg-text-body);
+  line-height: var(--gg-leading-body);
+}
+@utility type-body-s {
+  font-family: var(--gg-font-ui);
+  font-weight: var(--gg-weight-regular);
+  font-size: var(--gg-text-body-s);
+  line-height: var(--gg-leading-body-s);
+}
+@utility type-label {
+  font-family: var(--gg-font-ui);
+  font-weight: var(--gg-weight-semibold);
+  font-stretch: var(--gg-stretch-semicondensed);
+  font-size: var(--gg-text-label);
+  line-height: var(--gg-leading-label);
+  letter-spacing: var(--gg-tracking-label);
+  text-transform: uppercase;
+}
+@utility type-caption {
+  font-family: var(--gg-font-ui);
+  font-weight: var(--gg-weight-regular);
+  font-size: var(--gg-text-caption);
+  line-height: var(--gg-leading-caption);
+}
+@utility type-readout-xl {
+  font-family: var(--gg-font-mono);
+  font-weight: var(--gg-weight-light);
+  font-size: var(--gg-text-readout-xl);
+  line-height: var(--gg-leading-readout-xl);
+  letter-spacing: var(--gg-tracking-readout-xl);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+@utility type-readout-l {
+  font-family: var(--gg-font-mono);
+  font-weight: var(--gg-weight-light);
+  font-size: var(--gg-text-readout-l);
+  line-height: var(--gg-leading-readout-l);
+  letter-spacing: var(--gg-tracking-readout-l);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+@utility type-readout-m {
+  font-family: var(--gg-font-mono);
+  font-weight: var(--gg-weight-regular);
+  font-size: var(--gg-text-readout-m);
+  line-height: var(--gg-leading-readout-m);
+  letter-spacing: var(--gg-tracking-readout-m);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+@utility type-readout-s {
+  font-family: var(--gg-font-mono);
+  font-weight: var(--gg-weight-regular);
+  font-size: var(--gg-text-readout-s);
+  line-height: var(--gg-leading-readout-s);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* Numbers that change or align (prices, times, counts) in the UI face */
+@utility numeric {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Focus ring — use as focus-visible:focus-ring */
+@utility focus-ring {
+  outline: var(--gg-focus-width) solid var(--gg-color-focus);
+  outline-offset: var(--gg-focus-offset);
+}
+
+/* Engineering-grid motif — decorative backgrounds only (rules: DESIGN_SYSTEM.md §5.4) */
+@utility engineering-grid {
+  background-image:
+    linear-gradient(to right, var(--gg-color-grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--gg-color-grid-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--gg-color-grid-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--gg-color-grid-minor) 1px, transparent 1px);
+  background-size:
+    var(--gg-grid-major) var(--gg-grid-major),
+    var(--gg-grid-major) var(--gg-grid-major),
+    var(--gg-grid-minor) var(--gg-grid-minor),
+    var(--gg-grid-minor) var(--gg-grid-minor);
+}
+
+/* Hatch — unavailable slots, travel time on dispatch lanes, disabled areas */
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--gg-color-line) 0 1px,
+    transparent 1px 6px
+  );
+}

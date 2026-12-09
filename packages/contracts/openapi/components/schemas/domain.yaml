@@ -1,0 +1,190 @@
+UserSummary:
+  type: object
+  required: [id, phone_e164, roles]
+  properties:
+    id: {$ref: './common.yaml#/Uuid'}
+    phone_e164: {type: string}
+    full_name: {type: string, nullable: true}
+    email: {type: string, format: email, nullable: true}
+    roles:
+      type: array
+      items: {$ref: './common.yaml#/Role'}
+
+Session:
+  type: object
+  required: [id, audience, created_at, last_seen_at, expires_at, is_current]
+  properties:
+    id: {$ref: './common.yaml#/Uuid'}
+    audience: {type: string, enum: [CUSTOMER, MECHANIC, STAFF]}
+    device_label: {type: string, nullable: true}
+    ip: {type: string, nullable: true}
+    created_at: {type: string, format: date-time}
+    last_seen_at: {type: string, format: date-time}
+    expires_at: {type: string, format: date-time}
+    is_current: {type: boolean}
+
+Address:
+  type: object
+  required: [id, label, line1, pincode, location, version]
+  properties:
+    id: {$ref: './common.yaml#/Uuid'}
+    label: {type: string}
+    line1: {type: string}
+    line2: {type: string, nullable: true}
+    landmark: {type: string, nullable: true}
+    pincode: {type: string, pattern: '^[0-9]{6}$'}
+    location: {$ref: './common.yaml#/GeoPoint'}
+    is_default: {type: boolean}
+    version: {type: integer}
+
+Vehicle:
+  type: object
+  required: [id, model_id, registration_number, fuel_type, transmission, segment, version]
+  properties:
+    id: {$ref: './common.yaml#/Uuid'}
+    model_id: {$ref: './common.yaml#/Uuid'}
+    make_name: {type: string}
+    model_name: {type: string}
+    segment: {$ref: './common.yaml#/VehicleSegment'}
+    registration_number: {type: string}
+    variant: {type: string, nullable: true}
+    manufacture_year: {type: integer, nullable: true}
+    fuel_type: {$ref: './common.yaml#/FuelType'}
+    transmission: {$ref: './common.yaml#/Transmission'}
+    odometer_km: {type: integer, nullable: true}
+    version: {type: integer}
+
+ServiceCategory:
+  type: object
+  required: [id, slug, name, sort_order, is_active]
+  properties:
+    id: {$ref: './common.yaml#/Uuid'}
+    slug: {type: string}
+    name: {type: string}
+    description: {type: string, nullable: true}
+    sort_order: {type: integer}
+    is_active: {type: boolean}
+
+ServiceSummary:
+  type: object
+  required: [id, category_id, slug, name, duration_minutes, doorstep_available, workshop_required, is_draft_business_data]
+  properties:
+    id: {$ref: './common.yaml#/Uuid'}
+    category_id: {$ref: './common.yaml#/Uuid'}
+    slug: {type: string}
+    name: {type: string}
+    description: {type: string, nullable: true}
+    duration_minutes: {type: integer}
+    doorstep_available: {type: boolean}
+    workshop_required: {type: boolean}
+    starting_price_paise: {type: integer, format: int64, nullable: true}
+    warranty_days: {type: integer, nullable: true}
+    inclusions:
+      type: array
+      items: {type: string}
+    faqs:
+      type: array
+      items:
+        type: object
+        properties:
+          q: {type: string}
+          a: {type: string}
+    is_draft_business_data: {type: boolean}
+
+PriceBreakdown:
+  type: object
+  required: [subtotal_paise, travel_charge_paise, discount_paise, cgst_paise, sgst_paise, total_paise, currency]
+  properties:
+    subtotal_paise: {type: integer, format: int64}
+    travel_charge_paise: {type: integer, format: int64}
+    discount_paise: {type: integer, format: int64}
+    cgst_paise: {type: integer, format: int64}
+    sgst_paise: {type: integer, format: int64}
+    total_paise: {type: integer, format: int64}
+    currency: {type: string, enum: [INR]}
+
+SlotOption:
+  type: object
+  required: [slot_start, slot_end, status]
+  properties:
+    slot_start: {type: string, format: date-time}
+    slot_end: {type: string, format: date-time}
+    status: {type: string, enum: [AVAILABLE, FULL, CUTOFF]}
+    remaining_hint: {type: integer, nullable: true}
+
+BookingHold:
+  type: object
+  required: [id, zone_id, slot_start, slot_end, expires_at, price_breakdown]
+  properties:
+    id: {$ref: './common.yaml#/Uuid'}
+    zone_id: {$ref: './common.yaml#/Uuid'}
+    slot_start: {type: string, format: date-time}
+    slot_end: {type: string, format: date-time}
+    expires_at: {type: string, format: date-time}
+    price_breakdown: {$ref: '#/PriceBreakdown'}
+
+Booking:
+  type: object
+  required: [id, ref, status, stage, fulfilment_mode, slot_start, slot_end, price_breakdown, schedule_version, version]
+  properties:
+    id: {$ref: './common.yaml#/Uuid'}
+    ref: {type: string}
+    status: {$ref: './common.yaml#/BookingStatus'}
+    stage: {$ref: './common.yaml#/BookingStage'}
+    fulfilment_mode: {$ref: './common.yaml#/FulfilmentMode'}
+    slot_start: {type: string, format: date-time}
+    slot_end: {type: string, format: date-time}
+    price_breakdown: {$ref: '#/PriceBreakdown'}
+    mechanic_summary:
+      type: object
+      nullable: true
+      properties:
+        id: {$ref: './common.yaml#/Uuid'}
+        display_name: {type: string}
+        verification_status: {$ref: './common.yaml#/VerificationStatus'}
+    schedule_version: {type: integer}
+    version: {type: integer}
+
+MechanicJob:
+  type: object
+  required: [assignment_id, booking_id, booking_ref, kind, status, stage, reserved_from, reserved_to, pii_visible]
+  properties:
+    assignment_id: {$ref: './common.yaml#/Uuid'}
+    booking_id: {$ref: './common.yaml#/Uuid'}
+    booking_ref: {type: string}
+    kind: {$ref: './common.yaml#/AssignmentKind'}
+    status: {$ref: './common.yaml#/AssignmentStatus'}
+    stage: {$ref: './common.yaml#/BookingStage'}
+    reserved_from: {type: string, format: date-time}
+    reserved_to: {type: string, format: date-time}
+    area_name: {type: string}
+    pii_visible: {type: boolean, description: True only when status=ACCEPTED within ADR-011 window}
+    customer_phone_e164: {type: string, nullable: true}
+    customer_address: {type: string, nullable: true}
+
+Zone:
+  type: object
+  required: [id, code, name, travel_charge_paise, is_active, is_draft_business_data, version]
+  properties:
+    id: {$ref: './common.yaml#/Uuid'}
+    code: {type: string}
+    name: {type: string}
+    pincodes:
+      type: array
+      items: {type: string}
+    travel_charge_paise: {type: integer, format: int64}
+    is_active: {type: boolean}
+    is_draft_business_data: {type: boolean}
+    version: {type: integer}
+
+Escalation:
+  type: object
+  required: [id, type, status, created_at, version]
+  properties:
+    id: {$ref: './common.yaml#/Uuid'}
+    type: {type: string}
+    status: {type: string, enum: [OPEN, ACKNOWLEDGED, RESOLVED]}
+    booking_id: {$ref: './common.yaml#/Uuid', nullable: true}
+    sla_due_at: {type: string, format: date-time, nullable: true}
+    created_at: {type: string, format: date-time}
+    version: {type: integer}

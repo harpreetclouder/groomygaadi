@@ -1,0 +1,53 @@
+BadRequest:
+  description: Validation or malformed request error
+  content:
+    application/problem+json:
+      schema: {$ref: './schemas/common.yaml#/Problem'}
+Unauthorized:
+  description: Missing, expired, or invalid authentication
+  content:
+    application/problem+json:
+      schema: {$ref: './schemas/common.yaml#/Problem'}
+Forbidden:
+  description: Insufficient role or resource-level permission
+  content:
+    application/problem+json:
+      schema: {$ref: './schemas/common.yaml#/Problem'}
+NotFound:
+  description: Resource not found or not visible to caller
+  content:
+    application/problem+json:
+      schema: {$ref: './schemas/common.yaml#/Problem'}
+Conflict:
+  description: State transition, version, slot, or mechanic conflict
+  content:
+    application/problem+json:
+      schema: {$ref: './schemas/common.yaml#/Problem'}
+Gone:
+  description: Hold or ephemeral resource expired
+  content:
+    application/problem+json:
+      schema: {$ref: './schemas/common.yaml#/Problem'}
+UnprocessableEntity:
+  description: Business rule violation (not serviceable, idempotency reuse, etc.)
+  content:
+    application/problem+json:
+      schema: {$ref: './schemas/common.yaml#/Problem'}
+TooManyRequests:
+  description: Rate limit exceeded
+  headers:
+    Retry-After:
+      schema: {type: integer}
+  content:
+    application/problem+json:
+      schema: {$ref: './schemas/common.yaml#/Problem'}
+NotImplemented:
+  description: Optional external provider not configured
+  content:
+    application/problem+json:
+      schema: {$ref: './schemas/common.yaml#/Problem'}
+InternalError:
+  description: Unexpected server error
+  content:
+    application/problem+json:
+      schema: {$ref: './schemas/common.yaml#/Problem'}

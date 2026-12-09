@@ -1,0 +1,477 @@
+/*
+ * GroomyGaadi design tokens — concept "Calibrated" (spec: docs/design/DESIGN_SYSTEM.md)
+ * Owner: A1. All tokens are prefixed --gg- so they never collide with Tailwind theme variables.
+ * Tailwind mapping lives in ./theme.css. Contrast ratios for every recommended pair: DESIGN_SYSTEM.md §3.5.
+ *
+ * Fonts: next/font must expose these variables on <html> (not <body>), subsets ['latin','latin-ext']
+ * (₹ U+20B9 ships in latin-ext):
+ *   --font-newsreader   Newsreader   (axes: opsz; styles normal+italic)
+ *   --font-archivo      Archivo      (axes: wdth)
+ *   --font-chivo-mono   Chivo Mono
+ *
+ * Surfaces:  default = light "paper"
+ *            [data-surface="instrument"] = dark instrument surface (tracking, ops overview/dispatch)
+ *            [data-contrast="high"]      = outdoor high-contrast (mechanic app, light only)
+ *            [data-density="compact"]    = ops data density
+ *
+ * Breakpoints (CSS variables cannot be used in media queries — mirror these in theme.css):
+ *   base 0 · sm 480px (30rem) · md 768px (48rem) · lg 1024px (64rem) · xl 1280px (80rem) · 2xl 1536px (96rem)
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ───────────────────────── Primitive colours ───────────────────────── */
+
+  /* Graphite — cool near-black to silver-grey (type, lines, instrument surfaces) */
+  --gg-graphite-950: #0e0f11;
+  --gg-graphite-900: #16181b;
+  --gg-graphite-850: #1c1f23;
+  --gg-graphite-800: #24282d;
+  --gg-graphite-700: #343940;
+  --gg-graphite-600: #4a5058;
+  --gg-graphite-500: #5f666e;
+  --gg-graphite-400: #8f959c;
+  --gg-graphite-300: #a8adb2;
+  --gg-graphite-200: #c8cbce;
+  --gg-graphite-100: #e1e3e4;
+
+  /* Paper — warm off-white (light canvas) */
+  --gg-paper-0: #fcfbf8;
+  --gg-paper-50: #f5f3ee;
+  --gg-paper-100: #ece9e2;
+  --gg-paper-200: #e0dcd3;
+  --gg-paper-300: #cdc8bd;
+  --gg-white: #ffffff;
+
+  /* Silver — metallic material (illustration strokes, plates, skeletons) */
+  --gg-silver-100: #e4e6e8;
+  --gg-silver-200: #ced2d5;
+  --gg-silver-300: #b4b9be;
+  --gg-silver-400: #969ca2;
+
+  /* Marigold — the single brand accent ("act here / moving now") */
+  --gg-marigold-50: #fef5e4;
+  --gg-marigold-100: #fce7bf;
+  --gg-marigold-200: #f9d08a;
+  --gg-marigold-300: #f6b955;
+  --gg-marigold-400: #f5a623;
+  --gg-marigold-500: #ee9010;
+  --gg-marigold-600: #c47206;
+  --gg-marigold-700: #9a5504;
+  --gg-marigold-800: #723f07;
+  --gg-marigold-900: #3a2206;
+
+  /* Steel — "scheduled / planned" status only */
+  --gg-steel-50: #edf1f4;
+  --gg-steel-100: #d9e2e9;
+  --gg-steel-300: #9fb5c6;
+  --gg-steel-600: #3b5870;
+  --gg-steel-700: #2c4457;
+  --gg-steel-900: #16222c;
+
+  /* Oxide green — success / completed / verified */
+  --gg-green-50: #e8f3ec;
+  --gg-green-100: #cfe7d7;
+  --gg-green-300: #7fc79a;
+  --gg-green-600: #237447;
+  --gg-green-700: #1a5a37;
+  --gg-green-900: #0f2419;
+
+  /* Signal red — critical / destructive / failed */
+  --gg-red-50: #fcedea;
+  --gg-red-100: #f8d5cf;
+  --gg-red-300: #f29c90;
+  --gg-red-600: #be3426;
+  --gg-red-700: #98281d;
+  --gg-red-900: #2e120e;
+
+  /* ───────────────────────── Semantic colours (light / paper) ───────────────────────── */
+
+  /* Surfaces */
+  --gg-color-canvas: var(--gg-paper-50);
+  --gg-color-surface: var(--gg-paper-0);
+  --gg-color-surface-sunken: var(--gg-paper-100);
+  --gg-color-surface-overlay: var(--gg-paper-0);
+  --gg-color-surface-inverse: var(--gg-graphite-900);
+  --gg-color-surface-accent: var(--gg-marigold-50);
+
+  /* Foreground */
+  --gg-color-fg: var(--gg-graphite-900);
+  --gg-color-fg-secondary: var(--gg-graphite-600);
+  --gg-color-fg-tertiary: var(--gg-graphite-500);
+  --gg-color-fg-disabled: var(--gg-graphite-400);
+  --gg-color-fg-inverse: var(--gg-paper-50);
+  --gg-color-fg-accent: var(--gg-marigold-700);
+  --gg-color-fg-on-accent: var(--gg-graphite-950);
+  --gg-color-fg-critical: var(--gg-red-700);
+  --gg-color-fg-success: var(--gg-green-700);
+  --gg-color-fg-scheduled: var(--gg-steel-700);
+
+  /* Lines */
+  --gg-color-line-subtle: var(--gg-paper-200);    /* decorative: engineering grid, zebra */
+  --gg-color-line: var(--gg-paper-300);           /* decorative: dividers, table rules */
+  --gg-color-line-strong: var(--gg-graphite-500); /* control boundaries — meets 3:1 */
+  --gg-color-line-emphasis: var(--gg-graphite-900); /* selected rules, active tab, section keyline */
+
+  /* Accent */
+  --gg-color-accent: var(--gg-marigold-500);
+  --gg-color-accent-hover: var(--gg-marigold-400);
+  --gg-color-accent-pressed: var(--gg-marigold-600);
+  --gg-color-accent-edge: var(--gg-marigold-700);
+  --gg-color-focus: var(--gg-marigold-700);
+  --gg-color-live: var(--gg-marigold-400);
+
+  /* Feedback */
+  --gg-color-critical: var(--gg-red-600);
+  --gg-color-critical-hover: var(--gg-red-700);
+  --gg-color-critical-surface: var(--gg-red-50);
+  --gg-color-success: var(--gg-green-600);
+  --gg-color-success-surface: var(--gg-green-50);
+
+  /* Engineering-grid motif (decorative, exempt from contrast) */
+  --gg-color-grid-minor: rgb(205 200 189 / 0.35);
+  --gg-color-grid-major: var(--gg-paper-200);
+
+  /* Status tones — see DESIGN_SYSTEM.md §6.12 for the stage → tone map */
+  --gg-status-neutral-bg: var(--gg-paper-100);
+  --gg-status-neutral-fg: var(--gg-graphite-700);
+  --gg-status-neutral-border: var(--gg-paper-300);
+  --gg-status-neutral-glyph: var(--gg-graphite-500);
+
+  --gg-status-scheduled-bg: var(--gg-steel-50);
+  --gg-status-scheduled-fg: var(--gg-steel-700);
+  --gg-status-scheduled-border: var(--gg-steel-600);
+  --gg-status-scheduled-glyph: var(--gg-steel-600);
+
+  --gg-status-active-bg: var(--gg-graphite-900);
+  --gg-status-active-fg: var(--gg-paper-50);
+  --gg-status-active-border: var(--gg-graphite-900);
+  --gg-status-active-glyph: var(--gg-marigold-400);
+
+  --gg-status-attention-bg: var(--gg-marigold-500);
+  --gg-status-attention-fg: var(--gg-graphite-950);
+  --gg-status-attention-border: var(--gg-marigold-700);
+  --gg-status-attention-glyph: var(--gg-graphite-950);
+
+  --gg-status-success-bg: var(--gg-green-50);
+  --gg-status-success-fg: var(--gg-green-700);
+  --gg-status-success-border: var(--gg-green-600);
+  --gg-status-success-glyph: var(--gg-green-600);
+
+  --gg-status-critical-bg: var(--gg-red-50);
+  --gg-status-critical-fg: var(--gg-red-700);
+  --gg-status-critical-border: var(--gg-red-600);
+  --gg-status-critical-glyph: var(--gg-red-600);
+
+  /* ───────────────────────── Typography ───────────────────────── */
+
+  --gg-font-display: var(--font-newsreader, "Newsreader"), "Iowan Old Style", "Georgia", serif;
+  --gg-font-ui: var(--font-archivo, "Archivo"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --gg-font-mono: var(--font-chivo-mono, "Chivo Mono"), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --gg-weight-light: 300;
+  --gg-weight-regular: 400;
+  --gg-weight-medium: 500;
+  --gg-weight-semibold: 600;
+  --gg-weight-bold: 700;
+  --gg-weight-display: 380;   /* Newsreader display */
+  --gg-weight-wordmark: 640;  /* Archivo in the wordmark */
+
+  /* Archivo width axis (font-stretch) */
+  --gg-stretch-condensed: 75%;
+  --gg-stretch-semicondensed: 87.5%;
+  --gg-stretch-normal: 100%;
+  --gg-stretch-expanded: 125%;
+
+  /* Type scale — fluid between 360px and 1280px viewports; size · line-height · tracking */
+  --gg-text-display-xl: clamp(2.75rem, 1.674rem + 4.783vw, 5.5rem);      /* 44 → 88 */
+  --gg-leading-display-xl: 1;
+  --gg-tracking-display-xl: -0.025em;
+  --gg-text-display-l: clamp(2.375rem, 1.739rem + 2.826vw, 4rem);        /* 38 → 64 */
+  --gg-leading-display-l: 1.04;
+  --gg-tracking-display-l: -0.02em;
+  --gg-text-display-m: clamp(2rem, 1.609rem + 1.739vw, 3rem);            /* 32 → 48 */
+  --gg-leading-display-m: 1.08;
+  --gg-tracking-display-m: -0.015em;
+  --gg-text-display-s: clamp(1.625rem, 1.429rem + 0.8696vw, 2.125rem);   /* 26 → 34 */
+  --gg-leading-display-s: 1.15;
+  --gg-tracking-display-s: -0.01em;
+
+  --gg-text-title-l: clamp(1.375rem, 1.228rem + 0.6522vw, 1.75rem);      /* 22 → 28 */
+  --gg-leading-title-l: 1.2;
+  --gg-tracking-title-l: -0.01em;
+  --gg-text-title-m: clamp(1.1875rem, 1.114rem + 0.3261vw, 1.375rem);    /* 19 → 22 */
+  --gg-leading-title-m: 1.27;
+  --gg-tracking-title-m: -0.005em;
+  --gg-text-title-s: 1.0625rem;                                          /* 17 */
+  --gg-leading-title-s: 1.41;
+  --gg-tracking-title-s: 0em;
+
+  --gg-text-body-l: 1.125rem;   /* 18 / 28 */
+  --gg-leading-body-l: 1.556;
+  --gg-text-body: 1rem;         /* 16 / 24 */
+  --gg-leading-body: 1.5;
+  --gg-text-body-s: 0.875rem;   /* 14 / 20 */
+  --gg-leading-body-s: 1.43;
+  --gg-tracking-body: 0em;
+
+  --gg-text-label: 0.75rem;     /* 12 / 16 — UPPERCASE technical label */
+  --gg-leading-label: 1.333;
+  --gg-tracking-label: 0.08em;
+  --gg-text-caption: 0.75rem;   /* 12 / 16 — sentence case */
+  --gg-leading-caption: 1.333;
+
+  --gg-text-readout-xl: clamp(3rem, 2.413rem + 2.609vw, 4.5rem);         /* 48 → 72 */
+  --gg-leading-readout-xl: 1;
+  --gg-tracking-readout-xl: -0.03em;
+  --gg-text-readout-l: clamp(2rem, 1.804rem + 0.8696vw, 2.5rem);         /* 32 → 40 */
+  --gg-leading-readout-l: 1;
+  --gg-tracking-readout-l: -0.02em;
+  --gg-text-readout-m: clamp(1.25rem, 1.152rem + 0.4348vw, 1.5rem);      /* 20 → 24 */
+  --gg-leading-readout-m: 1.1;
+  --gg-tracking-readout-m: -0.01em;
+  --gg-text-readout-s: 0.8125rem;                                        /* 13 / 18 */
+  --gg-leading-readout-s: 1.385;
+  --gg-tracking-readout-s: 0em;
+
+  --gg-measure: 68ch;
+
+  /* ───────────────────────── Space, size, grid ───────────────────────── */
+
+  --gg-space-0: 0;
+  --gg-space-px: 1px;
+  --gg-space-half: 0.125rem; /* 2 */
+  --gg-space-1: 0.25rem;     /* 4 */
+  --gg-space-2: 0.5rem;      /* 8 */
+  --gg-space-3: 0.75rem;     /* 12 */
+  --gg-space-4: 1rem;        /* 16 */
+  --gg-space-5: 1.25rem;     /* 20 */
+  --gg-space-6: 1.5rem;      /* 24 */
+  --gg-space-8: 2rem;        /* 32 */
+  --gg-space-10: 2.5rem;     /* 40 */
+  --gg-space-12: 3rem;       /* 48 */
+  --gg-space-16: 4rem;       /* 64 */
+  --gg-space-20: 5rem;       /* 80 */
+  --gg-space-24: 6rem;       /* 96 */
+  --gg-space-32: 8rem;       /* 128 */
+
+  --gg-section-gap: var(--gg-space-16); /* 64 mobile → 128 at lg */
+
+  /* Control heights & targets */
+  --gg-control-h-s: 2rem;     /* 32 — ops compact only */
+  --gg-control-h-m: 2.5rem;   /* 40 — desktop default */
+  --gg-control-h-l: 3rem;     /* 48 — mobile default */
+  --gg-control-h-xl: 3.5rem;  /* 56 — mechanic primary actions */
+  --gg-target-min: 2.75rem;   /* 44 — web touch minimum */
+  --gg-target-glove: 3rem;    /* 48 — mechanic minimum */
+  --gg-row-h: 2.75rem;        /* 44 — data table row */
+  --gg-header-h: 3.5rem;      /* 56 */
+  --gg-bottom-bar-h: 4.5rem;  /* 72 — sticky action bar incl. padding */
+
+  /* Grid (re-declared per breakpoint below) */
+  --gg-grid-columns: 4;
+  --gg-grid-gutter: 1rem;
+  --gg-grid-margin: 1rem;
+  --gg-container-max: 80rem;  /* 1280 content (web) */
+  --gg-container-ops: 120rem; /* 1920 ops shell */
+  --gg-grid-minor: 16px;      /* engineering grid minor pitch */
+  --gg-grid-major: 64px;      /* engineering grid major pitch */
+
+  /* ───────────────────────── Shape, lines, elevation ───────────────────────── */
+
+  --gg-radius-0: 0;
+  --gg-radius-xs: 2px;        /* controls, chips, inputs, buttons */
+  --gg-radius-s: 4px;         /* sheets, dialogs, media frames */
+  --gg-radius-pill: 9999px;   /* status dots, avatars, live pulse only */
+
+  --gg-border-hairline: 1px;
+  --gg-border-control: 1px;   /* 2px in high-contrast */
+  --gg-border-strong: 2px;
+  --gg-focus-width: 2px;
+  --gg-focus-offset: 2px;
+  --gg-chamfer: 10px;         /* decorative plates only (never on focusable elements) */
+
+  --gg-shadow-0: none;
+  --gg-shadow-1: 0 1px 0 0 var(--gg-paper-300), 0 1px 3px 0 rgb(14 15 17 / 0.06);
+  --gg-shadow-2: 0 0 0 1px var(--gg-paper-300), 0 16px 40px -16px rgb(14 15 17 / 0.28);
+
+  /* ───────────────────────── Motion ───────────────────────── */
+
+  --gg-dur-micro: 90ms;     /* press, check, toggle */
+  --gg-dur-fast: 140ms;     /* hover, colour, focus */
+  --gg-dur-base: 220ms;     /* expand/collapse, chip change, tab */
+  --gg-dur-slow: 360ms;     /* sheet/dialog enter, route-level */
+  --gg-dur-readout: 600ms;  /* numeric roll, gauge sweep, timeline progress */
+  --gg-dur-pulse: 2000ms;   /* live indicator loop */
+
+  --gg-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --gg-ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --gg-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --gg-ease-instrument: cubic-bezier(0.3, 1.25, 0.6, 1); /* needle settle — gauges only */
+  --gg-ease-linear: linear;
+
+  /* ───────────────────────── Layers ───────────────────────── */
+
+  --gg-z-base: 0;
+  --gg-z-raised: 10;
+  --gg-z-sticky: 100;
+  --gg-z-header: 200;
+  --gg-z-dropdown: 300;
+  --gg-z-sheet: 400;
+  --gg-z-dialog: 500;
+  --gg-z-toast: 600;
+  --gg-z-tooltip: 700;
+}
+
+/* Responsive grid + rhythm */
+@media (min-width: 30rem) {
+  :root {
+    --gg-grid-margin: 1.5rem;
+  }
+}
+@media (min-width: 48rem) {
+  :root {
+    --gg-grid-columns: 8;
+    --gg-grid-gutter: 1.5rem;
+    --gg-grid-margin: 2rem;
+    --gg-section-gap: var(--gg-space-24);
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --gg-grid-columns: 12;
+    --gg-grid-margin: 2.5rem;
+    --gg-section-gap: var(--gg-space-32);
+  }
+}
+@media (min-width: 80rem) {
+  :root {
+    --gg-grid-gutter: 2rem;
+    --gg-grid-margin: 3rem;
+  }
+}
+
+/* ───────────────────────── Instrument surface (dark) ─────────────────────────
+ * Scoped, not a global dark mode: tracking map/readouts, ops overview & dispatch board.
+ */
+[data-surface="instrument"] {
+  color-scheme: dark;
+
+  --gg-color-canvas: var(--gg-graphite-950);
+  --gg-color-surface: var(--gg-graphite-900);
+  --gg-color-surface-sunken: var(--gg-graphite-950);
+  --gg-color-surface-overlay: var(--gg-graphite-800);
+  --gg-color-surface-inverse: var(--gg-paper-100);
+  --gg-color-surface-accent: var(--gg-graphite-800);
+
+  --gg-color-fg: var(--gg-paper-100);
+  --gg-color-fg-secondary: var(--gg-graphite-300);
+  --gg-color-fg-tertiary: var(--gg-graphite-400);
+  --gg-color-fg-disabled: var(--gg-graphite-500);
+  --gg-color-fg-inverse: var(--gg-graphite-900);
+  --gg-color-fg-accent: var(--gg-marigold-400);
+  --gg-color-fg-on-accent: var(--gg-graphite-950);
+  --gg-color-fg-critical: var(--gg-red-300);
+  --gg-color-fg-success: var(--gg-green-300);
+  --gg-color-fg-scheduled: var(--gg-steel-300);
+
+  --gg-color-line-subtle: var(--gg-graphite-800);
+  --gg-color-line: var(--gg-graphite-700);
+  --gg-color-line-strong: var(--gg-graphite-400);
+  --gg-color-line-emphasis: var(--gg-paper-100);
+
+  --gg-color-accent: var(--gg-marigold-500);
+  --gg-color-accent-hover: var(--gg-marigold-400);
+  --gg-color-accent-pressed: var(--gg-marigold-600);
+  --gg-color-accent-edge: var(--gg-marigold-500);
+  --gg-color-focus: var(--gg-marigold-400);
+  --gg-color-live: var(--gg-marigold-400);
+
+  --gg-color-critical: var(--gg-red-600);
+  --gg-color-critical-hover: var(--gg-red-700);
+  --gg-color-critical-surface: var(--gg-red-900);
+  --gg-color-success: var(--gg-green-300);
+  --gg-color-success-surface: var(--gg-green-900);
+
+  --gg-color-grid-minor: rgb(52 57 64 / 0.45);
+  --gg-color-grid-major: var(--gg-graphite-800);
+
+  --gg-status-neutral-bg: var(--gg-graphite-800);
+  --gg-status-neutral-fg: var(--gg-graphite-200);
+  --gg-status-neutral-border: var(--gg-graphite-700);
+  --gg-status-neutral-glyph: var(--gg-graphite-400);
+
+  --gg-status-scheduled-bg: var(--gg-steel-900);
+  --gg-status-scheduled-fg: var(--gg-steel-300);
+  --gg-status-scheduled-border: var(--gg-steel-300);
+  --gg-status-scheduled-glyph: var(--gg-steel-300);
+
+  --gg-status-active-bg: var(--gg-graphite-700);
+  --gg-status-active-fg: var(--gg-paper-100);
+  --gg-status-active-border: var(--gg-graphite-700);
+  --gg-status-active-glyph: var(--gg-marigold-400);
+
+  --gg-status-attention-bg: var(--gg-marigold-500);
+  --gg-status-attention-fg: var(--gg-graphite-950);
+  --gg-status-attention-border: var(--gg-marigold-500);
+  --gg-status-attention-glyph: var(--gg-graphite-950);
+
+  --gg-status-success-bg: var(--gg-green-900);
+  --gg-status-success-fg: var(--gg-green-300);
+  --gg-status-success-border: var(--gg-green-300);
+  --gg-status-success-glyph: var(--gg-green-300);
+
+  --gg-status-critical-bg: var(--gg-red-900);
+  --gg-status-critical-fg: var(--gg-red-300);
+  --gg-status-critical-border: var(--gg-red-300);
+  --gg-status-critical-glyph: var(--gg-red-300);
+
+  --gg-shadow-1: 0 1px 0 0 var(--gg-graphite-700);
+  --gg-shadow-2: 0 0 0 1px var(--gg-graphite-700), 0 16px 40px -12px rgb(0 0 0 / 0.6);
+
+  background-color: var(--gg-color-canvas);
+  color: var(--gg-color-fg);
+}
+
+/* ───────────────────────── Outdoor high-contrast (mechanic app) ───────────────────────── */
+[data-contrast="high"] {
+  --gg-color-canvas: var(--gg-white);
+  --gg-color-surface: var(--gg-white);
+  --gg-color-surface-sunken: var(--gg-paper-50);
+  --gg-color-surface-overlay: var(--gg-white);
+
+  --gg-color-fg: var(--gg-graphite-950);
+  --gg-color-fg-secondary: var(--gg-graphite-700);
+  --gg-color-fg-tertiary: var(--gg-graphite-700);
+  --gg-color-fg-accent: var(--gg-marigold-800);
+
+  --gg-color-line: var(--gg-graphite-500);
+  --gg-color-line-strong: var(--gg-graphite-900);
+  --gg-color-line-emphasis: var(--gg-graphite-950);
+  --gg-color-focus: var(--gg-graphite-950);
+
+  --gg-border-control: 2px;
+  --gg-focus-width: 3px;
+}
+
+/* ───────────────────────── Density (ops) ───────────────────────── */
+[data-density="compact"] {
+  --gg-row-h: 2.25rem;       /* 36 */
+  --gg-control-h-m: 2rem;    /* 32 */
+  --gg-control-h-l: 2.5rem;  /* 40 */
+  --gg-header-h: 3rem;       /* 48 */
+}
+
+/* ───────────────────────── Reduced motion ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --gg-dur-micro: 0ms;
+    --gg-dur-fast: 0ms;
+    --gg-dur-base: 0ms;
+    --gg-dur-slow: 0ms;
+    --gg-dur-readout: 0ms;
+    --gg-dur-pulse: 0ms; /* components render a static ring instead of a pulse */
+    --gg-ease-instrument: var(--gg-ease-standard);
+  }
+}

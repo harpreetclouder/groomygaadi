@@ -1,0 +1,350 @@
+# Shared primitives, problem details and ADR-017 canonical enums.
+# Conventions (ADR-004/009): snake_case, UUIDv7 ids, timestamps RFC 3339 UTC, local dates/times Asia/Kolkata,
+# money in integer paise, optimistic concurrency via `version` + `If-Match: "<version>"`.
+
+Uuid:
+  type: string
+  format: uuid
+  example: 01938f6e-7c1a-7b3e-9a52-3f1c2d4e5f60
+
+Timestamp:
+  type: string
+  format: date-time
+  description: RFC 3339 instant, always serialised in UTC (`Z`).
+  example: '2026-12-10T04:30:00Z'
+
+LocalDate:
+  type: string
+  format: date
+  description: Calendar date in the business timezone Asia/Kolkata.
+  example: '2026-12-10'
+
+LocalTime:
+  type: string
+  pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+  description: Wall-clock time `HH:MM` in Asia/Kolkata.
+  example: '08:00'
+
+PhoneE164:
+  type: string
+  pattern: '^\+91[6-9][0-9]{9}$'
+  description: Indian mobile number in E.164 (MVP supports +91 mobiles only).
+  example: '+919845012345'
+
+PhoneMasked:
+  type: string
+  description: Display-only masked phone number. Never usable for contact.
+  example: '+91 98xxxxxx45'
+
+Pincode:
+  type: string
+  pattern: '^[1-9][0-9]{5}$'
+  example: '560078'
+
+BookingReference:
+  type: string
+  pattern: '^GG-[0-9A-HJKMNP-TV-Z]{6}$'
+  description: Human booking reference, `GG-` + 6 Crockford base32 characters.
+  example: GG-7K3M9Q
+
+Version:
+  type: integer
+  format: int32
+  minimum: 1
+  description: "Optimistic-concurrency version. Send it back as `If-Match: \"<version>\"` on mutations."
+  example: 3
+
+NextCursor:
+  type: string
+  nullable: true
+  description: |
+    Opaque cursor for the next page; `null` when there are no more items.
+    Page wrapper pattern used by every paginated list: `{ "items": [...], "next_cursor": "..." | null }`,
+    requested with `?limit=&cursor=`.
+  example: eyJpZCI6IjAxOTM4ZjZlIn0
+
+RateBps:
+  type: integer
+  format: int32
+  minimum: 0
+  maximum: 10000
+  description: Rate in basis points (1800 = 18.00 %).
+  example: 1800
+
+Currency:
+  type: string
+  enum: [INR]
+
+Money:
+  type: object
+  description: Monetary amount in integer paise (never floats). Negative only on discount/credit lines.
+  required: [amount_paise, currency]
+  properties:
+    amount_paise:
+      type: integer
+      format: int64
+      example: 149900
+    currency:
+      $ref: '#/Currency'
+
+GeoPoint:
+  type: object
+  description: WGS84 point.
+  required: [lat, lng]
+  properties:
+    lat:
+      type: number
+      format: double
+      minimum: -90
+      maximum: 90
+      example: 12.9063
+    lng:
+      type: number
+      format: double
+      minimum: -180
+      maximum: 180
+      example: 77.5857
+
+GeoJsonPolygon:
+  type: object
+  description: GeoJSON Polygon (RFC 7946). Coordinates are `[lng, lat]`; first ring is the outer boundary and must be closed.
+  required: [type, coordinates]
+  properties:
+    type:
+      type: string
+      enum: [Polygon]
+    coordinates:
+      type: array
+      minItems: 1
+      items:
+        type: array
+        minItems: 4
+        items:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: number
+            format: double
+
+TimeWindow:
+  type: object
+  description: Half-open interval `[start, end)`.
+  required: [start, end]
+  properties:
+    start:
+      $ref: '#/Timestamp'
+    end:
+      $ref: '#/Timestamp'
+
+ActorRef:
+  type: object
+  description: Who performed an action (audit/timeline). `user_id` is null for SYSTEM actions.
+  required: [kind]
+  properties:
+    kind:
+      type: string
+      enum: [CUSTOMER, MECHANIC, STAFF, SYSTEM, PROVIDER]
+    user_id:
+      type: string
+      format: uuid
+      nullable: true
+    display_name:
+      type: string
+      nullable: true
+    role:
+      allOf:
+        - $ref: '#/Role'
+      nullable: true
+
+AcceptedResponse:
+  type: object
+  description: Generic acknowledgement for asynchronous or enumeration-safe operations.
+  required: [status]
+  properties:
+    status:
+      type: string
+      enum: [ACCEPTED]
+
+# ---------------------------------------------------------------- Problem details (RFC 9457)
+ProblemCode:
+  type: string
+  description: |
+    Stable machine-readable error code. Clients branch on `code`, never on `title`/`detail`.
+    Codes after `INTERNAL` are A3 additions (pending A0 review); later sprints extend this list
+    (see ENDPOINTS.md). Typical status: VALIDATION_FAILED 400 · UNAUTHENTICATED/OTP_INVALID/OTP_EXPIRED/
+    WEBHOOK_SIGNATURE_INVALID 401 · FORBIDDEN 403 · NOT_FOUND 404 · VERSION_CONFLICT/SLOT_UNAVAILABLE/
+    HOLD_LIMIT_REACHED/MECHANIC_TIME_CONFLICT/INVALID_STATE_TRANSITION/*_NOT_ALLOWED/ALREADY_EXISTS/
+    IDEMPOTENCY_IN_PROGRESS/ASSIGNMENT_EXPIRED/CANCELLATION_FEE_CHANGED 409 · HOLD_EXPIRED 410 ·
+    NOT_SERVICEABLE/MECHANIC_NOT_ELIGIBLE/IDEMPOTENCY_KEY_REUSED/MEDIA_INVALID 422 · RATE_LIMITED/OTP_LOCKED 429 ·
+    INTERNAL 500 · PROVIDER_NOT_CONFIGURED 501 · PROVIDER_UNAVAILABLE 503.
+  enum:
+    - VALIDATION_FAILED
+    - UNAUTHENTICATED
+    - FORBIDDEN
+    - NOT_FOUND
+    - RATE_LIMITED
+    - OTP_INVALID
+    - OTP_EXPIRED
+    - OTP_LOCKED
+    - IDEMPOTENCY_KEY_REUSED
+    - VERSION_CONFLICT
+    - NOT_SERVICEABLE
+    - SLOT_UNAVAILABLE
+    - HOLD_EXPIRED
+    - HOLD_LIMIT_REACHED
+    - MECHANIC_TIME_CONFLICT
+    - MECHANIC_NOT_ELIGIBLE
+    - INVALID_STATE_TRANSITION
+    - CANCELLATION_NOT_ALLOWED
+    - PAYMENT_SIGNATURE_INVALID
+    - MEDIA_INVALID
+    - PROVIDER_NOT_CONFIGURED
+    - INTERNAL
+    - ALREADY_EXISTS
+    - IDEMPOTENCY_IN_PROGRESS
+    - ASSIGNMENT_EXPIRED
+    - CANCELLATION_FEE_CHANGED
+    - RESCHEDULE_NOT_ALLOWED
+    - ADDRESS_CHANGE_NOT_ALLOWED
+    - WEBHOOK_SIGNATURE_INVALID
+    - PROVIDER_UNAVAILABLE
+
+FieldError:
+  type: object
+  required: [field, message]
+  properties:
+    field:
+      type: string
+      description: Location of the offending value, e.g. `body.phone_e164`, `query.limit`, `header.Idempotency-Key`.
+      example: body.phone_e164
+    message:
+      type: string
+      example: Enter a 10-digit mobile number
+    rule:
+      type: string
+      nullable: true
+      description: Violated rule (`required`, `pattern`, `max_length`, `enum`, ...).
+      example: pattern
+
+Problem:
+  type: object
+  description: RFC 9457 problem details, served as `application/problem+json`.
+  required: [type, title, status, code]
+  properties:
+    type:
+      type: string
+      format: uri-reference
+      description: Problem type URI, `urn:gg:problem:<code-in-kebab-case>`.
+      example: 'urn:gg:problem:slot-unavailable'
+    title:
+      type: string
+      example: Slot no longer available
+    status:
+      type: integer
+      format: int32
+      minimum: 400
+      maximum: 599
+      example: 409
+    detail:
+      type: string
+      nullable: true
+      description: Human-readable, safe-to-display explanation. Never contains PII or internals.
+    instance:
+      type: string
+      nullable: true
+      description: Request path that produced the problem.
+    code:
+      $ref: '#/ProblemCode'
+    request_id:
+      type: string
+      nullable: true
+      description: Correlates with server logs (`X-Request-Id`).
+    retry_after_seconds:
+      type: integer
+      format: int32
+      nullable: true
+      description: Set for RATE_LIMITED, OTP_LOCKED and PROVIDER_UNAVAILABLE (mirrors `Retry-After`).
+    errors:
+      type: array
+      description: Field-level errors (VALIDATION_FAILED).
+      items:
+        $ref: '#/FieldError'
+
+# ---------------------------------------------------------------- ADR-017 canonical enums
+Audience:
+  type: string
+  description: Login audience; a session is bound to exactly one audience (ADR-011).
+  enum: [CUSTOMER, MECHANIC, STAFF]
+
+Role:
+  type: string
+  enum: [CUSTOMER, MECHANIC, DISPATCHER, WORKSHOP_MANAGER, SUPPORT_AGENT, FINANCE, ADMIN]
+
+BookingStatus:
+  type: string
+  description: Lifecycle status. Cancellation is `CANCELLED` with the stage frozen at its last value.
+  enum: [CONFIRMED, CANCELLED, CLOSED]
+
+BookingStage:
+  type: string
+  description: Customer-visible progress stage (MASTER_BRIEF §3.6). Exceptions are escalations, never stages.
+  enum:
+    - BOOKING_CONFIRMED
+    - MECHANIC_ASSIGNED
+    - MECHANIC_ON_THE_WAY
+    - MECHANIC_ARRIVED
+    - VEHICLE_INSPECTION
+    - ESTIMATE_GENERATED
+    - AWAITING_APPROVAL
+    - SERVICE_IN_PROGRESS
+    - QUALITY_CHECK
+    - SERVICE_COMPLETED
+    - PAYMENT_PENDING
+    - PAYMENT_COMPLETED
+    - PICKUP_SCHEDULED
+    - VEHICLE_PICKED_UP
+    - VEHICLE_AT_WORKSHOP
+    - DIAGNOSTICS_IN_PROGRESS
+    - REPAIR_ESTIMATE_READY
+    - REPAIR_APPROVED
+    - REPAIR_IN_PROGRESS
+    - QUALITY_INSPECTION
+    - READY_FOR_DELIVERY
+    - OUT_FOR_DELIVERY
+    - VEHICLE_DELIVERED
+
+FulfilmentMode:
+  type: string
+  enum: [DOORSTEP, WORKSHOP]
+
+AssignmentKind:
+  type: string
+  enum: [SERVICE, PICKUP, DELIVERY]
+
+AssignmentStatus:
+  type: string
+  description: RESERVED is internal (never shown to the mechanic); the customer sees MECHANIC_ASSIGNED only on ACCEPTED.
+  enum: [RESERVED, PENDING_ACCEPTANCE, ACCEPTED, REJECTED, EXPIRED, RELEASED, COMPLETED]
+
+VerificationStatus:
+  type: string
+  enum: [PENDING_DOCUMENTS, UNDER_REVIEW, VERIFIED, REJECTED, SUSPENDED]
+
+MechanicAvailability:
+  type: string
+  enum: [OFFLINE, AVAILABLE, ON_JOB, ON_BREAK]
+
+FuelType:
+  type: string
+  enum: [PETROL, DIESEL, CNG, EV, HYBRID, LPG]
+
+Transmission:
+  type: string
+  description: AUTOMATIC = torque-converter automatic; AMT/CVT/DCT/IMT are recorded as such.
+  enum: [MANUAL, AUTOMATIC, AMT, CVT, DCT, IMT]
+
+VehicleSegment:
+  type: string
+  description: Pricing segment. Derived from the vehicle model (catalogue data), never chosen by customers.
+  enum: [HATCHBACK, SEDAN, SUV, MUV, LUXURY]

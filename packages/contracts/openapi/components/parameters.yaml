@@ -1,0 +1,152 @@
+# Reusable parameters (ADR-009). Path ids are UUIDv7.
+
+IdempotencyKey:
+  name: Idempotency-Key
+  in: header
+  required: true
+  description: |
+    Client-generated UUID, scoped by (principal id, key) and stored with the request hash + response for 24 h.
+    Same key + same body ⇒ the stored response is replayed (header `Idempotent-Replayed: true`).
+    Same key + different body ⇒ 422 `IDEMPOTENCY_KEY_REUSED`. Same key while the first request is still
+    running ⇒ 409 `IDEMPOTENCY_IN_PROGRESS`.
+  schema:
+    type: string
+    format: uuid
+
+IfMatch:
+  name: If-Match
+  in: header
+  required: true
+  description: Quoted `version` of the resource as last read, e.g. `"3"`. Stale ⇒ 409 `VERSION_CONFLICT`.
+  schema:
+    type: string
+    pattern: '^"[0-9]+"$'
+    example: '"3"'
+
+IfMatchOptional:
+  name: If-Match
+  in: header
+  required: false
+  description: Optional quoted `version` for state-guarded commands. When sent and stale ⇒ 409 `VERSION_CONFLICT`.
+  schema:
+    type: string
+    pattern: '^"[0-9]+"$'
+    example: '"3"'
+
+Cursor:
+  name: cursor
+  in: query
+  required: false
+  description: Opaque cursor from a previous page's `next_cursor`.
+  schema:
+    type: string
+    maxLength: 512
+
+Limit:
+  name: limit
+  in: query
+  required: false
+  schema:
+    type: integer
+    format: int32
+    minimum: 1
+    maximum: 100
+    default: 20
+
+DateFrom:
+  name: date_from
+  in: query
+  required: false
+  description: Inclusive local date (Asia/Kolkata).
+  schema:
+    $ref: './schemas/common.yaml#/LocalDate'
+
+DateTo:
+  name: date_to
+  in: query
+  required: false
+  description: Inclusive local date (Asia/Kolkata).
+  schema:
+    $ref: './schemas/common.yaml#/LocalDate'
+
+Search:
+  name: q
+  in: query
+  required: false
+  description: Free-text search (name, phone, booking reference — per endpoint).
+  schema:
+    type: string
+    minLength: 2
+    maxLength: 100
+
+IsActive:
+  name: is_active
+  in: query
+  required: false
+  schema:
+    type: boolean
+
+ZoneIdQuery:
+  name: zone_id
+  in: query
+  required: false
+  schema:
+    $ref: './schemas/common.yaml#/Uuid'
+
+# ---------------------------------------------------------------- path ids
+SessionId:
+  {name: session_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+MakeId:
+  {name: make_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+AddressId:
+  {name: address_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+VehicleId:
+  {name: vehicle_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+MediaId:
+  {name: media_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+NotificationId:
+  {name: notification_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+DraftId:
+  {name: draft_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+HoldId:
+  {name: hold_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+BookingId:
+  {name: booking_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+AssignmentId:
+  {name: assignment_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+EscalationId:
+  {name: escalation_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+MechanicId:
+  {name: mechanic_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+DocumentId:
+  {name: document_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+TimeOffId:
+  {name: time_off_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+UserId:
+  {name: user_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+CategoryId:
+  {name: category_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+ServiceId:
+  {name: service_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+PackageId:
+  {name: package_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+SkillId:
+  {name: skill_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+PriceRuleId:
+  {name: price_rule_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+LabourRateId:
+  {name: labour_rate_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+PartId:
+  {name: part_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+TaxRateId:
+  {name: tax_rate_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+ZoneId:
+  {name: zone_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+SlotRuleId:
+  {name: slot_rule_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+HolidayId:
+  {name: holiday_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+CapacityOverrideId:
+  {name: override_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
+DeliveryId:
+  {name: delivery_id, in: path, required: true, schema: {$ref: './schemas/common.yaml#/Uuid'}}
