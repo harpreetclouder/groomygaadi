@@ -63,7 +63,7 @@ export function TypewriterText({
           io.disconnect();
         }
       },
-      { threshold: 0.15 },
+      { threshold: 0.25, rootMargin: "0px 0px -12% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -132,7 +132,7 @@ export function ScrollReveal({ children, className = "", delayMs = 0 }: ScrollRe
           io.disconnect();
         }
       },
-      { threshold: 0.1, rootMargin: "0px 0px -32px 0px" },
+      { threshold: 0.2, rootMargin: "0px 0px -12% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -142,11 +142,76 @@ export function ScrollReveal({ children, className = "", delayMs = 0 }: ScrollRe
     <div
       ref={ref}
       style={{ transitionDelay: `${delayMs}ms` }}
-      className={`transition-all duration-500 ease-out motion-reduce:transition-none ${
-        visible ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
+      className={`transition-all duration-700 ease-out motion-reduce:transition-none ${
+        visible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
       } ${className}`}
     >
       {children}
+    </div>
+  );
+}
+
+type DrawLineProps = {
+  className?: string;
+  dashed?: boolean;
+  withDot?: boolean;
+  delayMs?: number;
+  immediate?: boolean;
+};
+
+/**
+ * OrderBlock-inspired animated horizontal line that draws left-to-right on scroll,
+ * with an optional glowing accent dot at the leading tip.
+ */
+export function DrawLine({
+  className = "",
+  dashed = false,
+  withDot = true,
+  delayMs = 0,
+  immediate = false,
+}: DrawLineProps) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(immediate);
+
+  useEffect(() => {
+    if (prefersReducedMotion() || immediate) {
+      setVisible(true);
+      return;
+    }
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.2, rootMargin: "0px 0px -10% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [immediate]);
+
+  return (
+    <div ref={ref} aria-hidden="true" className={`relative flex items-center ${className}`}>
+      <span
+        style={{ transitionDelay: `${delayMs}ms` }}
+        className={`block w-full origin-left transition-transform duration-700 ease-out motion-reduce:transition-none ${
+          dashed ? "border-b-2 border-dashed border-accent/85" : "h-px bg-gradient-to-r from-accent via-line-emphasis to-line"
+        } ${visible ? "scale-x-100" : "scale-x-0"}`}
+      />
+      {withDot ? (
+        <span
+          style={{ transitionDelay: `${delayMs + 450}ms` }}
+          className={`h-2 w-2 shrink-0 rounded-full bg-accent shadow-[0_0_12px_2px_var(--gg-color-accent)] transition-opacity duration-300 ${
+            visible ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      ) : null}
     </div>
   );
 }

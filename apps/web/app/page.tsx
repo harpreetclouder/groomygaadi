@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Notice } from "@groomygaadi/ui";
 import { HeroElevation } from "@/components/hero-elevation";
-import { ScrollReveal, TypewriterText } from "@/components/motion-reveal";
+import { DrawLine, ScrollReveal, TypewriterText } from "@/components/motion-reveal";
 import { loadCategories, servicesHref } from "@/lib/catalogue";
 
 export const metadata: Metadata = {
@@ -14,12 +14,15 @@ export const metadata: Metadata = {
 
 function SectionHead({ index, id, title, action }: { index: string; id: string; title: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-3">
-      <h2 id={id} className="type-display-s">
-        <span className="type-readout-s mr-3 align-middle text-fg-accent">{index}</span>
-        <TypewriterText text={title} speedMs={22} />
-      </h2>
-      {action}
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h2 id={id} className="type-display-s">
+          <span className="type-readout-s mr-3 align-middle text-fg-accent">{index}</span>
+          <TypewriterText text={title} speedMs={28} />
+        </h2>
+        {action}
+      </div>
+      <DrawLine />
     </div>
   );
 }
@@ -99,12 +102,9 @@ export default async function HomePage() {
                 <TypewriterText text="serviced" speedMs={32} delayMs={260} immediate cursor={false} />
               </span>
               <br />
-              <span className="relative inline-block pb-2">
+              <span className="relative inline-block pb-2.5">
                 <TypewriterText text="at your door." speedMs={28} delayMs={560} immediate />
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-0 border-b-2 border-dashed border-accent/80"
-                />
+                <DrawLine dashed withDot delayMs={620} immediate className="absolute inset-x-0 bottom-0" />
               </span>
             </h1>
             <ul className="flex flex-col gap-3 pt-1">
