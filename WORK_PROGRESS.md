@@ -36,6 +36,12 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 (3) business decisions B1–B12 still open (seeds are draft).
 **Blockers:** none.
 
+## 2026-12-09 · Approvals and form layout fix
+**Decided by owner:** OTP rate limits confirmed as proposed in ADR-019 §6 · Sprint 0 blueprint approved (S0-08 DONE) · merge of `sprint-1/foundation` into `main` deferred.
+**Done:** vehicle and address forms go to two columns only at `lg` (1024 px), not `sm`. At 768 px the Transmission select text was clipped (fields about 197 px wide), and the address pairs were squeezed. The address wrappers that span the full row also moved to `lg:col-span-2`; the grid switches only at `lg`, so the spans need the same breakpoint. Verified in Chromium: 768 px stacks both forms with no overflow and no clipping; 1280 px keeps two columns.
+**Hero image:** three generation attempts failed. Not retried.
+**Blockers:** none. Postgres runs in Docker and the API is up on 8080.
+
 ## 2026-12-09 · Sprint 1 (web shell and addresses, milestone report)
 **Done:**
 - Addresses API: list/create/patch/archive, one default per customer, 10 active max, IDOR-safe 404s, `version` conflicts. Integration tests pass.

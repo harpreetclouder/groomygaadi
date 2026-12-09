@@ -242,7 +242,7 @@ Recorded before identity work so every deviation from Sprint 0 is explicit. No o
    - Every well-formed request returns 202 with `resend_after_seconds: 30`, whether or not a code was sent.
    - Unknown numbers self-register only as CUSTOMER. MECHANIC and STAFF need an existing account with the matching role.
    - **Proposed rate limits** (Postgres fixed windows, counted before eligibility): phone request 5/h, IP request 30/h,
-     phone verify 10/15 min, IP verify 100/15 min. These are defaults for review; the owner confirms them.
+     phone verify 10/15 min, IP verify 100/15 min. Confirmed by the owner on 2026-12-09 as proposed (implemented in `services/api/internal/identity/service.go`).
    - Session token: 256-bit opaque, only SHA-256 stored. Sliding idle expiry: CUSTOMER 30 d, MECHANIC 14 d, STAFF 12 h,
      extended at most once per 5 min. Session audience must match the route audience exactly.
    - Client IP comes from `RemoteAddr`. `X-Forwarded-For` is not trusted until a trusted-proxy setting exists.

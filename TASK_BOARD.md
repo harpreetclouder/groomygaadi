@@ -12,7 +12,7 @@ Flow: BACKLOG → READY → IN_PROGRESS → REVIEW → TESTING → DONE. Owner =
 | S0-05 | Design system spec + tokens | A1 | REVIEW | S0-02 | `docs/design/DESIGN_SYSTEM.md` + `packages/ui/src/tokens.css` (colour, type, space, grid, motion, breakpoints, status) |
 | S0-06 | Notification architecture & event matrix | A6 | REVIEW | S0-02 | `docs/architecture/NOTIFICATIONS.md`: event→recipient→channel→template matrix, reminder rules, retry/DLQ, consent, adapter interfaces |
 | S0-07 | Scenario matrix (25 bottlenecks) + test strategy | A7 | REVIEW | S0-02 | `docs/qa/SCENARIOS.md`, `docs/qa/TEST_STRATEGY.md` |
-| S0-08 | Blueprint review & owner approval | A0 | BACKLOG | S0-03..07 | Product owner approves |
+| S0-08 | Blueprint review & owner approval | A0 | DONE | S0-03..07 | Product owner approved on 2026-12-09 |
 
 ## Sprint 1 — Foundation
 | ID | Task | Owner | Status | Depends |
