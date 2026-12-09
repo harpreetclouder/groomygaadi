@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Notice } from "@groomygaadi/ui";
 import { HeroElevation } from "@/components/hero-elevation";
+import { ScrollReveal, TypewriterText } from "@/components/motion-reveal";
 import { loadCategories, servicesHref } from "@/lib/catalogue";
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ function SectionHead({ index, id, title, action }: { index: string; id: string; 
     <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-line-emphasis pb-3">
       <h2 id={id} className="type-display-s">
         <span className="type-readout-s mr-3 align-middle text-fg-tertiary">{index}</span>
-        {title}
+        <TypewriterText text={title} speedMs={24} />
       </h2>
       {action}
     </div>
@@ -51,7 +52,7 @@ export default async function HomePage() {
         <div className="flex flex-col gap-6">
           <p className="type-label text-fg-accent">South Bangalore · Doorstep car service</p>
           <h1 className="type-display-xl">
-            Your car, <em className="italic">serviced</em> at your door.
+            <TypewriterText text="Your car, serviced at your door." speedMs={30} immediate />
           </h1>
           <p className="type-body-l max-w-measure text-fg-secondary">
             A mechanic comes to you, or you drop the car at a workshop. You see the price before you commit, and no
@@ -76,22 +77,25 @@ export default async function HomePage() {
         <HeroElevation />
       </section>
 
-      <figure className="mt-10 md:mt-16">
-        <div className="relative aspect-[4/5] overflow-hidden border border-line bg-surface-sunken md:aspect-[21/9]">
-          <Image
-            src="/brand/hero-doorstep-service.jpg"
-            alt="A mechanic kneels beside the front wheel of a parked silver hatchback on a Bangalore residential street, with a tool case on a mat."
-            fill
-            sizes="100vw"
-            className="object-cover [object-position:68%_50%] md:[object-position:50%_50%]"
-          />
-        </div>
-        <figcaption className="type-caption mt-3 text-fg-tertiary">Illustrative photo. Not a specific vehicle or technician.</figcaption>
-      </figure>
+      <ScrollReveal>
+        <figure className="mt-10 md:mt-16">
+          <div className="relative aspect-[4/5] overflow-hidden border border-line bg-surface-sunken md:aspect-[21/9]">
+            <Image
+              src="/brand/hero-doorstep-service.jpg"
+              alt="A mechanic kneels beside the front wheel of a parked silver hatchback on a Bangalore residential street, with a tool case on a mat."
+              fill
+              sizes="100vw"
+              className="object-cover [object-position:68%_50%] md:[object-position:50%_50%]"
+            />
+          </div>
+          <figcaption className="type-caption mt-3 text-fg-tertiary">Illustrative photo. Not a specific vehicle or technician.</figcaption>
+        </figure>
+      </ScrollReveal>
 
       <section aria-labelledby="how" className="mt-section">
         <SectionHead index="01" id="how" title="How a visit works" />
-        <ol className="grid gap-px border border-line bg-line md:grid-cols-4">
+        <ScrollReveal delayMs={80}>
+          <ol className="grid gap-px border border-line bg-line md:grid-cols-4">
           {steps.map((step, i) => (
             <li key={step.title} className="flex flex-col gap-3 bg-surface p-5">
               <span className="type-readout-m text-fg-tertiary">0{i + 1}</span>
@@ -99,7 +103,8 @@ export default async function HomePage() {
               <p className="type-body-s text-fg-secondary">{step.body}</p>
             </li>
           ))}
-        </ol>
+          </ol>
+        </ScrollReveal>
       </section>
 
       <section aria-labelledby="services" className="mt-section">

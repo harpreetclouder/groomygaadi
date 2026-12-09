@@ -40,6 +40,7 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 **Done:**
 - Merged `sprint-1/foundation` into `main` (ff-only) and created `sprint-2/booking`.
 - Added global light/dark theme support in `packages/ui/src/tokens.css` (`[data-theme="dark"]` sharing the calibrated dark instrument palette), a no-flash boot script in `apps/web/app/layout.tsx`, and an OrderBlock-inspired segmented Sun/Moon `radiogroup` toggle (`apps/web/components/theme-toggle.tsx`) in `apps/web/components/site-header.tsx`.
+- Switched web typography to `Inter Tight` (display/UI, 780 display weight) + `JetBrains Mono` (readouts) in `apps/web/app/fonts.ts` and `packages/ui/src/tokens.css`, and added lazy scroll-triggered `<TypewriterText>` and `<ScrollReveal>` (`apps/web/components/motion-reveal.tsx`) on the homepage.
 **Next:** Sprint 2 backend core (idempotency middleware, River jobs, S2-01 serviceability, S2-02 slot engine, S2-03 bookings).
 
 ## 2026-12-09 · Homepage establishing band (interim imagery)

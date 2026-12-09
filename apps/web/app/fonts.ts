@@ -1,27 +1,17 @@
-import { Archivo, Newsreader } from "next/font/google";
-import localFont from "next/font/local";
+import { Inter_Tight, JetBrains_Mono } from "next/font/google";
 
-// Newsreader (voice) and Archivo (function) load from Google Fonts at build time.
-export const newsreader = Newsreader({
+// Display & UI font inspired by OrderBlock: tight-tracked geometric sans-serif.
+export const interTight = Inter_Tight({
   subsets: ["latin", "latin-ext"],
-  axes: ["opsz"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-inter-tight",
   display: "swap",
 });
 
-export const archivo = Archivo({
+// Technical readouts, numbers, prices, registration plates, and typewriter cursor alignment.
+export const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin", "latin-ext"],
-  axes: ["wdth"],
-  variable: "--font-archivo",
-  display: "swap",
-});
-
-// Chivo Mono is self-hosted: the Google Fonts API strips its slashed zero, which registration numbers need.
-// Subset and OFL licence are in ./fonts (DESIGN_SYSTEM §4.2).
-export const chivoMono = localFont({
-  src: "./fonts/ChivoMono-wght.woff2",
-  weight: "100 900",
-  variable: "--font-chivo-mono",
+  weight: ["400", "500", "600"],
+  variable: "--font-jetbrains-mono",
   display: "swap",
 });

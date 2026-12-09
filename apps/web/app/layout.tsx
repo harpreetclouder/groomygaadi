@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
-import { archivo, chivoMono, newsreader } from "./fonts";
+import { interTight, jetbrainsMono } from "./fonts";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { site } from "@/lib/site";
@@ -17,7 +17,7 @@ const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("gg-theme"
 export default function RootLayout({ children }: { children: ReactNode }) {
   // Font variables go on <html> so the theme's --gg-font-* tokens resolve everywhere (DESIGN_SYSTEM §4.2).
   return (
-    <html lang="en-IN" suppressHydrationWarning className={`${newsreader.variable} ${archivo.variable} ${chivoMono.variable}`}>
+    <html lang="en-IN" suppressHydrationWarning className={`${interTight.variable} ${jetbrainsMono.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

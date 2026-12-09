@@ -166,17 +166,17 @@
 
   /* ───────────────────────── Typography ───────────────────────── */
 
-  --gg-font-display: var(--font-newsreader, "Newsreader"), "Iowan Old Style", "Georgia", serif;
-  --gg-font-ui: var(--font-archivo, "Archivo"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --gg-font-mono: var(--font-chivo-mono, "Chivo Mono"), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --gg-font-display: var(--font-inter-tight, "Inter Tight"), -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --gg-font-ui: var(--font-inter-tight, "Inter Tight"), -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --gg-font-mono: var(--font-jetbrains-mono, "JetBrains Mono"), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   --gg-weight-light: 300;
   --gg-weight-regular: 400;
   --gg-weight-medium: 500;
   --gg-weight-semibold: 600;
   --gg-weight-bold: 700;
-  --gg-weight-display: 380;   /* Newsreader display */
-  --gg-weight-wordmark: 640;  /* Archivo in the wordmark */
+  --gg-weight-display: 780;   /* Inter Tight bold display */
+  --gg-weight-wordmark: 700;  /* Inter Tight wordmark */
 
   /* Archivo width axis (font-stretch) */
   --gg-stretch-condensed: 75%;
