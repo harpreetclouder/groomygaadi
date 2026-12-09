@@ -1,0 +1,98 @@
+// Package httpmw holds HTTP middleware: request ids, access logs, panic recovery and the CSRF Origin check (ADR-011).
+package httpmw
+
+import (
+	"log/slog"
+	"net/http"
+	"regexp"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/groomygaadi/api/internal/platform/problem"
+	"github.com/groomygaadi/api/internal/platform/reqid"
+)
+
+var validRequestID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
+
+// RequestID accepts a well-formed inbound X-Request-Id or mints a UUIDv7.
+func RequestID(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := r.Header.Get("X-Request-Id")
+		if !validRequestID.MatchString(id) {
+			id = uuid.Must(uuid.NewV7()).String()
+		}
+		w.Header().Set("X-Request-Id", id)
+		next.ServeHTTP(w, r.WithContext(reqid.With(r.Context(), id)))
+	})
+}
+
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (s *statusWriter) WriteHeader(code int) {
+	if s.status == 0 {
+		s.status = code
+	}
+	s.ResponseWriter.WriteHeader(code)
+}
+
+func (s *statusWriter) Write(b []byte) (int, error) {
+	if s.status == 0 {
+		s.status = http.StatusOK
+	}
+	return s.ResponseWriter.Write(b)
+}
+
+// AccessLog logs method, path (no query string), status and latency. Cookies and bodies are never logged.
+func AccessLog(logger *slog.Logger) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			start := time.Now()
+			sw := &statusWriter{ResponseWriter: w}
+			next.ServeHTTP(sw, r)
+			logger.InfoContext(r.Context(), "http request",
+				"method", r.Method,
+				"path", r.URL.Path,
+				"status", sw.status,
+				"duration_ms", time.Since(start).Milliseconds(),
+				"request_id", reqid.From(r.Context()),
+			)
+		})
+	}
+}
+
+// Recover turns panics into INTERNAL problem responses.
+func Recover(logger *slog.Logger) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			defer func() {
+				if rec := recover(); rec != nil {
+					logger.ErrorContext(r.Context(), "panic recovered", "panic", rec, "request_id", reqid.From(r.Context()))
+					problem.Write(w, r, problem.Internal())
+				}
+			}()
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// OriginCheck rejects state-changing requests whose Origin header is missing or not an allowed app origin.
+func OriginCheck(allowed map[string]struct{}) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.Method {
+			case http.MethodGet, http.MethodHead, http.MethodOptions:
+				next.ServeHTTP(w, r)
+				return
+			}
+			if _, ok := allowed[r.Header.Get("Origin")]; !ok {
+				problem.Write(w, r, problem.Forbidden("This request came from an origin that is not allowed."))
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}

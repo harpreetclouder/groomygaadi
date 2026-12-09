@@ -1,0 +1,22 @@
+name: groomygaadi
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: groomygaadi
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${GG_DB_PASSWORD:-gg_dev_only}
+    # 55432 on the host: port 5432 is often taken by other local Postgres instances.
+    ports:
+      - "55432:5432"
+    volumes:
+      - gg_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d groomygaadi"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  gg_pgdata:

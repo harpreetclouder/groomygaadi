@@ -52,6 +52,8 @@ Vehicle:
     fuel_type: {$ref: './common.yaml#/FuelType'}
     transmission: {$ref: './common.yaml#/Transmission'}
     odometer_km: {type: integer, nullable: true}
+    colour: {type: string, nullable: true}
+    nickname: {type: string, nullable: true}
     version: {type: integer}
 
 ServiceCategory:

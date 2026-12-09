@@ -1,0 +1,109 @@
+// Command api runs the GroomyGaadi HTTP API (`api serve`) or applies database migrations (`api migrate`).
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/groomygaadi/api/internal/catalog"
+	"github.com/groomygaadi/api/internal/customers"
+	"github.com/groomygaadi/api/internal/httpapi"
+	"github.com/groomygaadi/api/internal/identity"
+	"github.com/groomygaadi/api/internal/platform/config"
+	"github.com/groomygaadi/api/internal/platform/db"
+	"github.com/groomygaadi/api/internal/providers/sandbox"
+	"github.com/groomygaadi/api/internal/vehicles"
+)
+
+func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+	if err := run(logger); err != nil {
+		logger.Error("fatal", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run(logger *slog.Logger) error {
+	cmd := "serve"
+	if len(os.Args) > 1 {
+		cmd = os.Args[1]
+	}
+	cfg, err := config.Load(os.Getenv)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	switch cmd {
+	case "migrate":
+		if err := db.Migrate(ctx, cfg.DatabaseURL); err != nil {
+			return err
+		}
+		logger.Info("migrations complete")
+		return nil
+	case "serve":
+		return serve(ctx, cfg, logger)
+	default:
+		return fmt.Errorf("unknown command %q (use serve or migrate)", cmd)
+	}
+}
+
+func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
+	pool, err := db.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	otp, err := sandbox.NewOTPSender(cfg.Env, pool)
+	if err != nil {
+		return err
+	}
+
+	handler := httpapi.NewRouter(httpapi.Deps{
+		Pool:         pool,
+		Identity:     identity.NewService(pool, cfg.OTPPepper, otp),
+		Customers:    customers.NewService(pool),
+		Vehicles:     vehicles.NewService(pool),
+		Catalog:      catalog.NewService(pool),
+		CookieSecure: cfg.CookieSecure,
+	}, cfg.AppOrigins, logger)
+
+	srv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		logger.Info("api listening", "addr", cfg.HTTPAddr, "env", cfg.Env)
+		errCh <- srv.ListenAndServe()
+	}()
+
+	select {
+	case err := <-errCh:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	case <-ctx.Done():
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	logger.Info("shutting down")
+	return srv.Shutdown(shutdownCtx)
+}

@@ -219,3 +219,45 @@ Go interfaces in `services/api/internal/providers/*`, selected by env:
 - Web: Vitest for components/utilities; Playwright E2E for the 10 critical journeys (MASTER_BRIEF §14) running
   against real API + sandbox adapters.
 - A task is DONE only when its acceptance criteria pass and tests are green in CI-equivalent local run.
+
+## ADR-019 Sprint 1 implementation amendments — Accepted (amends ADR-002, ADR-005/006, ADR-011, ADR-018)
+Recorded before identity work so every deviation from Sprint 0 is explicit. No other approach changes are planned for S1.
+1. **Persistence:** pgx v5 SQL inside module packages. **sqlc deferred** (ADR-002 amended): generated code adds a build
+   step and PostGIS / exclusion-constraint SQL is clearer hand-written. Revisit in S2 when booking queries grow.
+2. **HTTP server:** oapi-codegen **non-strict chi server** (`chi-server`) instead of strict mode (ADR-002 amended).
+   Operations not built yet embed `api.Unimplemented` and answer a bare **501**. Strict mode is re-evaluated in S2.
+3. **River deferred to S2** (ADR-006 outbox). S1 sends no notifications, so no outbox worker is needed yet.
+4. **Next.js apps and `packages/ui` deferred** (S1-06/07). Backend contract first; web follows.
+5. **Contract changes:**
+   - `authVerifyOtp` no longer takes `challenge_id`; it verifies by `phone_e164` + `audience` + `code`.
+     `authRequestOtp` returns only `resend_after_seconds` (no identifier that could reveal a registered number).
+   - Added request/response schemas for profile PATCH, vehicle create/update, and public makes/models.
+   - `Vehicle` response gains `colour` and `nickname`.
+   - **No new error code.** Duplicate registration uses existing `ALREADY_EXISTS` (409), not `REGISTRATION_ALREADY_EXISTS`.
+   - `publicGetService.description` carries `short_description`; long copy waits for the S2 detail page.
+   - `publicListServices?zone_id` returns `VALIDATION_FAILED` until serviceability ships. It is never silently ignored.
+6. **OTP and session rules (ADR-011 numbers filled in):**
+   - 6-digit code from CSPRNG; stored as HMAC-SHA256 keyed by `OTP_PEPPER` over `phone|audience|code`.
+   - TTL 5 min; 5 wrong attempts lock the challenge (`OTP_LOCKED`); resend cooldown 30 s.
+   - Every well-formed request returns 202 with `resend_after_seconds: 30`, whether or not a code was sent.
+   - Unknown numbers self-register only as CUSTOMER. MECHANIC and STAFF need an existing account with the matching role.
+   - **Proposed rate limits** (Postgres fixed windows, counted before eligibility): phone request 5/h, IP request 30/h,
+     phone verify 10/15 min, IP verify 100/15 min. These are defaults for review; the owner confirms them.
+   - Session token: 256-bit opaque, only SHA-256 stored. Sliding idle expiry: CUSTOMER 30 d, MECHANIC 14 d, STAFF 12 h,
+     extended at most once per 5 min. Session audience must match the route audience exactly.
+   - Client IP comes from `RemoteAddr`. `X-Forwarded-For` is not trusted until a trusted-proxy setting exists.
+7. **CSRF:** every non-GET/HEAD/OPTIONS request must carry an `Origin` header exactly equal to an `APP_ORIGINS` entry.
+   A missing `Origin` is rejected.
+8. **Sandbox OTP adapter:** writes each code to `sandbox_outbox`, payload includes the code (intended for local dev and
+   tests). Refused at config load and in the constructor when `APP_ENV=production`. No production OTP provider exists yet,
+   so production cannot start with OTP enabled. This is intentional.
+9. **Seed data:** every commercial value (prices, GST SAC/HSN codes, warranty text, segments) is `is_draft_business_data = true`
+   pending PRD B2/B3/B5 approval.
+10. **Known gaps carried to S1 follow-up or S2 (not hidden):**
+    - No admin endpoint to create MECHANIC/STAFF accounts yet. Tests create them directly in SQL.
+    - Addresses CRUD and media presign/complete are not built.
+    - Pricing engine (line snapshots, GST split) is not built. S1 only exposes the segment labour lookup.
+    - General API rate limiting (in-memory token bucket) is not built.
+    - The `Secure` cookie flag applies outside `local` and `test` only.
+11. **Migrations:** `00001_schema.sql` is `SCHEMA.sql` verbatim, wrapped for goose. Its Down is not reversible.
+    `00002_seed_catalogue.sql` is the draft seed with fixed UUIDs.

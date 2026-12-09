@@ -1,0 +1,9 @@
+# Generates models and the chi (non-strict) server interface from the bundled contract.
+# Non-strict is used in Sprint 1 so the generated Unimplemented type returns 501 for operations not built yet
+# (see ARCHITECTURE_DECISIONS.md ADR-019). Strict-server wiring is re-evaluated in Sprint 2.
+package: api
+output: internal/gen/api/api.gen.go
+generate:
+  models: true
+  chi-server: true
+  embedded-spec: false

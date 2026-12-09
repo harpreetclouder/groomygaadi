@@ -82,13 +82,12 @@ paths:
                 audience: {type: string, enum: [CUSTOMER, MECHANIC, STAFF]}
       responses:
         '202':
-          description: OTP challenge accepted
+          description: Accepted generically (same response for known and unknown numbers; no identifier is returned)
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  challenge_id: {$ref: './components/schemas/common.yaml#/Uuid'}
                   resend_after_seconds: {type: integer}
         '429': {$ref: '#/components/responses/TooManyRequests'}
   /v1/auth/otp/verify:
@@ -103,9 +102,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [challenge_id, code]
+              required: [phone_e164, audience, code]
               properties:
-                challenge_id: {$ref: './components/schemas/common.yaml#/Uuid'}
+                phone_e164: {type: string}
+                audience: {type: string, enum: [CUSTOMER, MECHANIC, STAFF]}
                 code: {type: string, minLength: 6, maxLength: 6}
                 device_label: {type: string}
       responses:
@@ -233,7 +233,22 @@ paths:
       summary: List vehicle makes
       security: []
       responses:
-        '200': {description: Vehicle makes}
+        '200':
+          description: Active vehicle makes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, slug]
+                      properties:
+                        id: {$ref: './components/schemas/common.yaml#/Uuid'}
+                        name: {type: string}
+                        slug: {type: string}
   /v1/public/vehicle-makes/{make_id}/models:
     get:
       operationId: publicListVehicleModels
@@ -246,7 +261,24 @@ paths:
           required: true
           schema: {$ref: './components/schemas/common.yaml#/Uuid'}
       responses:
-        '200': {description: Vehicle models}
+        '200':
+          description: Active models of the make (empty list when the make is unknown)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, slug, segment]
+                      properties:
+                        id: {$ref: './components/schemas/common.yaml#/Uuid'}
+                        make_id: {$ref: './components/schemas/common.yaml#/Uuid'}
+                        name: {type: string}
+                        slug: {type: string}
+                        segment: {$ref: './components/schemas/common.yaml#/VehicleSegment'}
   /v1/public/serviceability/check:
     post:
       operationId: publicCheckServiceability
@@ -343,8 +375,23 @@ paths:
       tags: [Customer]
       summary: Update customer profile
       security: [{cookieAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_name: {type: string, minLength: 1, maxLength: 120, nullable: true}
+                email: {type: string, format: email, nullable: true}
       responses:
-        '200': {description: Updated}
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/UserSummary'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
   /v1/me/addresses:
     get:
       operationId: meListAddresses
@@ -396,11 +443,38 @@ paths:
       summary: List customer vehicles
       security: [{cookieAuth: []}]
       responses:
-        '200': {description: Vehicles}
+        '200':
+          description: Active (non-archived) vehicles of the caller
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: './components/schemas/domain.yaml#/Vehicle'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
     post:
       operationId: meCreateVehicle
       tags: [Vehicles]
       summary: Add vehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model_id, registration_number, fuel_type, transmission]
+              properties:
+                model_id: {$ref: './components/schemas/common.yaml#/Uuid'}
+                registration_number: {type: string, minLength: 4, maxLength: 20}
+                variant: {type: string, maxLength: 80, nullable: true}
+                manufacture_year: {type: integer, minimum: 1980, maximum: 2100, nullable: true}
+                fuel_type: {$ref: './components/schemas/common.yaml#/FuelType'}
+                transmission: {$ref: './components/schemas/common.yaml#/Transmission'}
+                odometer_km: {type: integer, minimum: 0, maximum: 2000000, nullable: true}
+                colour: {type: string, maxLength: 40, nullable: true}
+                nickname: {type: string, maxLength: 60, nullable: true}
       security: [{cookieAuth: []}]
       responses:
         '201':
@@ -408,11 +482,32 @@ paths:
           content:
             application/json:
               schema: {$ref: './components/schemas/domain.yaml#/Vehicle'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Conflict'}
   /v1/me/vehicles/{vehicle_id}:
     patch:
       operationId: meUpdateVehicle
       tags: [Vehicles]
-      summary: Update vehicle
+      summary: Update vehicle (optimistic concurrency via version; 409 VERSION_CONFLICT when stale)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: {type: integer, minimum: 1}
+                model_id: {$ref: './components/schemas/common.yaml#/Uuid'}
+                registration_number: {type: string, minLength: 4, maxLength: 20}
+                variant: {type: string, maxLength: 80, nullable: true}
+                manufacture_year: {type: integer, minimum: 1980, maximum: 2100, nullable: true}
+                fuel_type: {$ref: './components/schemas/common.yaml#/FuelType'}
+                transmission: {$ref: './components/schemas/common.yaml#/Transmission'}
+                odometer_km: {type: integer, minimum: 0, maximum: 2000000, nullable: true}
+                colour: {type: string, maxLength: 40, nullable: true}
+                nickname: {type: string, maxLength: 60, nullable: true}
       security: [{cookieAuth: []}]
       parameters:
         - name: vehicle_id
@@ -420,7 +515,13 @@ paths:
           required: true
           schema: {$ref: './components/schemas/common.yaml#/Uuid'}
       responses:
-        '200': {description: Updated}
+        '200':
+          description: Updated vehicle
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/Vehicle'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
     delete:
       operationId: meArchiveVehicle
       tags: [Vehicles]
