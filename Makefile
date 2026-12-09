@@ -35,3 +35,4 @@ contracts:
 
 generate: contracts
 	cd services/api && go tool oapi-codegen -config oapi-codegen.yaml ../../packages/contracts/dist/openapi.bundled.yaml
+	pnpm --filter @groomygaadi/contracts run types

@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/groomygaadi/api/internal/addresses"
 	"github.com/groomygaadi/api/internal/catalog"
 	"github.com/groomygaadi/api/internal/customers"
 	"github.com/groomygaadi/api/internal/httpapi"
@@ -74,6 +75,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		Identity:     identity.NewService(pool, cfg.OTPPepper, otp),
 		Customers:    customers.NewService(pool),
 		Vehicles:     vehicles.NewService(pool),
+		Addresses:    addresses.NewService(pool),
 		Catalog:      catalog.NewService(pool),
 		CookieSecure: cfg.CookieSecure,
 	}, cfg.AppOrigins, logger)

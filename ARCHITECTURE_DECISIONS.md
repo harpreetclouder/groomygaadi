@@ -261,3 +261,12 @@ Recorded before identity work so every deviation from Sprint 0 is explicit. No o
     - The `Secure` cookie flag applies outside `local` and `test` only.
 11. **Migrations:** `00001_schema.sql` is `SCHEMA.sql` verbatim, wrapped for goose. Its Down is not reversible.
     `00002_seed_catalogue.sql` is the draft seed with fixed UUIDs.
+12. **Addendum (2026-12-09, S1 web and addresses). Supersedes items 4 and 10 where they conflict:**
+    - **Addresses built:** list/create/patch/archive with `version` concurrency, one default per customer (DB partial unique index),
+      10 active addresses max, IDOR-safe 404s. Contract: `Address` requires `geocode_source`, with optional `location_accuracy_m` and `access_notes`.
+    - **Web shell built (`apps/web`):** homepage, catalogue, service detail, sign-in, account profile, vehicles, addresses. Calls the API through the same-origin `/api` rewrite (ADR-003).
+      Customer routes redirect to sign-in on 401. Vehicle edit keeps the model fixed (remove and re-add to change it).
+    - **Chivo Mono self-hosted** (`apps/web/app/fonts/`, OFL). Newsreader and Archivo load via `next/font/google`.
+    - **Still deferred:** admin MECHANIC/STAFF provisioning (S2), media presign/complete (needs MinIO, ADR-013), pricing engine,
+      idempotency middleware, River worker, general rate limiting, `Stepper`/`Timeline`/`Sheet`/`Toast` primitives (S2).
+    - **Interim AI hero image not yet generated.** The establishing band is left out until the image exists (DESIGN_SYSTEM §13).

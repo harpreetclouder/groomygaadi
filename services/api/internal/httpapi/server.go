@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/groomygaadi/api/internal/addresses"
 	"github.com/groomygaadi/api/internal/catalog"
 	"github.com/groomygaadi/api/internal/customers"
 	"github.com/groomygaadi/api/internal/gen/api"
@@ -30,6 +31,7 @@ type Deps struct {
 	Identity     *identity.Service
 	Customers    *customers.Service
 	Vehicles     *vehicles.Service
+	Addresses    *addresses.Service
 	Catalog      *catalog.Service
 	CookieSecure bool
 }

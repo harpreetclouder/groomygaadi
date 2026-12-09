@@ -14,6 +14,24 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AddressGeocodeSource.
+const (
+	AddressGeocodeSourceDEVICEGPS AddressGeocodeSource = "DEVICE_GPS"
+	AddressGeocodeSourcePINDROP   AddressGeocodeSource = "PIN_DROP"
+)
+
+// Valid indicates whether the value is a known member of the AddressGeocodeSource enum.
+func (e AddressGeocodeSource) Valid() bool {
+	switch e {
+	case AddressGeocodeSourceDEVICEGPS:
+		return true
+	case AddressGeocodeSourcePINDROP:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AssignmentKind.
 const (
 	DELIVERY AssignmentKind = "DELIVERY"
@@ -536,21 +554,65 @@ func (e AuthVerifyOtpJSONBodyAudience) Valid() bool {
 	}
 }
 
+// Defines values for MeCreateAddressJSONBodyGeocodeSource.
+const (
+	MeCreateAddressJSONBodyGeocodeSourceDEVICEGPS MeCreateAddressJSONBodyGeocodeSource = "DEVICE_GPS"
+	MeCreateAddressJSONBodyGeocodeSourcePINDROP   MeCreateAddressJSONBodyGeocodeSource = "PIN_DROP"
+)
+
+// Valid indicates whether the value is a known member of the MeCreateAddressJSONBodyGeocodeSource enum.
+func (e MeCreateAddressJSONBodyGeocodeSource) Valid() bool {
+	switch e {
+	case MeCreateAddressJSONBodyGeocodeSourceDEVICEGPS:
+		return true
+	case MeCreateAddressJSONBodyGeocodeSourcePINDROP:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MeUpdateAddressJSONBodyGeocodeSource.
+const (
+	MeUpdateAddressJSONBodyGeocodeSourceDEVICEGPS MeUpdateAddressJSONBodyGeocodeSource = "DEVICE_GPS"
+	MeUpdateAddressJSONBodyGeocodeSourcePINDROP   MeUpdateAddressJSONBodyGeocodeSource = "PIN_DROP"
+)
+
+// Valid indicates whether the value is a known member of the MeUpdateAddressJSONBodyGeocodeSource enum.
+func (e MeUpdateAddressJSONBodyGeocodeSource) Valid() bool {
+	switch e {
+	case MeUpdateAddressJSONBodyGeocodeSourceDEVICEGPS:
+		return true
+	case MeUpdateAddressJSONBodyGeocodeSourcePINDROP:
+		return true
+	default:
+		return false
+	}
+}
+
 // Address defines model for Address.
 type Address struct {
+	// AccessNotes Gate, parking or society instructions for the mechanic.
+	AccessNotes   *string              `json:"access_notes"`
+	GeocodeSource AddressGeocodeSource `json:"geocode_source"`
+
 	// Id Example: 01938f6e-7c1a-7b3e-9a52-3f1c2d4e5f60
 	Id        Uuid    `json:"id"`
-	IsDefault *bool   `json:"is_default,omitempty"`
+	IsDefault bool    `json:"is_default"`
 	Label     string  `json:"label"`
 	Landmark  *string `json:"landmark"`
 	Line1     string  `json:"line1"`
 	Line2     *string `json:"line2"`
 
 	// Location WGS84 point.
-	Location GeoPoint `json:"location"`
-	Pincode  string   `json:"pincode"`
-	Version  int      `json:"version"`
+	Location          GeoPoint `json:"location"`
+	LocationAccuracyM *int     `json:"location_accuracy_m"`
+	Pincode           string   `json:"pincode"`
+	Version           int      `json:"version"`
 }
+
+// AddressGeocodeSource defines model for Address.GeocodeSource.
+type AddressGeocodeSource string
 
 // AssignmentKind defines model for AssignmentKind.
 type AssignmentKind string
@@ -910,6 +972,45 @@ type AuthVerifyOtpJSONBody struct {
 // AuthVerifyOtpJSONBodyAudience defines model for AuthVerifyOtpJSONBody.Audience.
 type AuthVerifyOtpJSONBodyAudience string
 
+// MeCreateAddressJSONBody defines body for MeCreateAddress for application/json ContentType.
+type MeCreateAddressJSONBody struct {
+	AccessNotes   *string                               `json:"access_notes"`
+	GeocodeSource *MeCreateAddressJSONBodyGeocodeSource `json:"geocode_source,omitempty"`
+	IsDefault     *bool                                 `json:"is_default,omitempty"`
+	Label         string                                `json:"label"`
+	Landmark      *string                               `json:"landmark"`
+	Line1         string                                `json:"line1"`
+	Line2         *string                               `json:"line2"`
+
+	// Location WGS84 point.
+	Location          GeoPoint `json:"location"`
+	LocationAccuracyM *int     `json:"location_accuracy_m"`
+	Pincode           string   `json:"pincode"`
+}
+
+// MeCreateAddressJSONBodyGeocodeSource defines model for MeCreateAddressJSONBody.GeocodeSource.
+type MeCreateAddressJSONBodyGeocodeSource string
+
+// MeUpdateAddressJSONBody defines body for MeUpdateAddress for application/json ContentType.
+type MeUpdateAddressJSONBody struct {
+	AccessNotes   *string                               `json:"access_notes"`
+	GeocodeSource *MeUpdateAddressJSONBodyGeocodeSource `json:"geocode_source,omitempty"`
+	IsDefault     *bool                                 `json:"is_default,omitempty"`
+	Label         *string                               `json:"label,omitempty"`
+	Landmark      *string                               `json:"landmark"`
+	Line1         *string                               `json:"line1,omitempty"`
+	Line2         *string                               `json:"line2"`
+
+	// Location WGS84 point.
+	Location          *GeoPoint `json:"location,omitempty"`
+	LocationAccuracyM *int      `json:"location_accuracy_m"`
+	Pincode           *string   `json:"pincode,omitempty"`
+	Version           int       `json:"version"`
+}
+
+// MeUpdateAddressJSONBodyGeocodeSource defines model for MeUpdateAddressJSONBody.GeocodeSource.
+type MeUpdateAddressJSONBodyGeocodeSource string
+
 // MeCreateBookingHoldParams defines parameters for MeCreateBookingHold.
 type MeCreateBookingHoldParams struct {
 	// IdempotencyKey Client-generated UUID, scoped by (principal id, key) and stored with the request hash + response for 24 h.
@@ -1072,6 +1173,12 @@ type AuthRequestOtpJSONRequestBody AuthRequestOtpJSONBody
 // AuthVerifyOtpJSONRequestBody defines body for AuthVerifyOtp for application/json ContentType.
 type AuthVerifyOtpJSONRequestBody AuthVerifyOtpJSONBody
 
+// MeCreateAddressJSONRequestBody defines body for MeCreateAddress for application/json ContentType.
+type MeCreateAddressJSONRequestBody MeCreateAddressJSONBody
+
+// MeUpdateAddressJSONRequestBody defines body for MeUpdateAddress for application/json ContentType.
+type MeUpdateAddressJSONRequestBody MeUpdateAddressJSONBody
+
 // MeUpdateProfileJSONRequestBody defines body for MeUpdateProfile for application/json ContentType.
 type MeUpdateProfileJSONRequestBody MeUpdateProfileJSONBody
 
@@ -1110,16 +1217,16 @@ type ServerInterface interface {
 	// AuthRevokeSession Revoke a specific session
 	// (DELETE /v1/auth/sessions/{session_id})
 	AuthRevokeSession(w http.ResponseWriter, r *http.Request, sessionId Uuid)
-	// MeListAddresses List saved addresses
+	// MeListAddresses List saved addresses (active, non-archived; default first)
 	// (GET /v1/me/addresses)
 	MeListAddresses(w http.ResponseWriter, r *http.Request)
-	// MeCreateAddress Create saved address
+	// MeCreateAddress Create saved address (first active address becomes default)
 	// (POST /v1/me/addresses)
 	MeCreateAddress(w http.ResponseWriter, r *http.Request)
-	// MeDeleteAddress Archive saved address
+	// MeDeleteAddress Archive saved address (if it was the default, the newest remaining address becomes default)
 	// (DELETE /v1/me/addresses/{address_id})
 	MeDeleteAddress(w http.ResponseWriter, r *http.Request, addressId Uuid)
-	// MeUpdateAddress Update saved address
+	// MeUpdateAddress Update saved address (optimistic concurrency via version; 409 VERSION_CONFLICT when stale)
 	// (PATCH /v1/me/addresses/{address_id})
 	MeUpdateAddress(w http.ResponseWriter, r *http.Request, addressId Uuid)
 	// MeCreateBookingDraft Save booking draft for failed-booking recovery
@@ -1358,25 +1465,25 @@ func (_ Unimplemented) AuthRevokeSession(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// MeListAddresses List saved addresses
+// MeListAddresses List saved addresses (active, non-archived; default first)
 // (GET /v1/me/addresses)
 func (_ Unimplemented) MeListAddresses(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// MeCreateAddress Create saved address
+// MeCreateAddress Create saved address (first active address becomes default)
 // (POST /v1/me/addresses)
 func (_ Unimplemented) MeCreateAddress(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// MeDeleteAddress Archive saved address
+// MeDeleteAddress Archive saved address (if it was the default, the newest remaining address becomes default)
 // (DELETE /v1/me/addresses/{address_id})
 func (_ Unimplemented) MeDeleteAddress(w http.ResponseWriter, r *http.Request, addressId Uuid) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// MeUpdateAddress Update saved address
+// MeUpdateAddress Update saved address (optimistic concurrency via version; 409 VERSION_CONFLICT when stale)
 // (PATCH /v1/me/addresses/{address_id})
 func (_ Unimplemented) MeUpdateAddress(w http.ResponseWriter, r *http.Request, addressId Uuid) {
 	w.WriteHeader(http.StatusNotImplemented)

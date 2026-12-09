@@ -396,14 +396,43 @@ paths:
     get:
       operationId: meListAddresses
       tags: [Customer]
-      summary: List saved addresses
+      summary: List saved addresses (active, non-archived; default first)
       security: [{cookieAuth: []}]
       responses:
-        '200': {description: Addresses}
+        '200':
+          description: Active addresses of the caller
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: './components/schemas/domain.yaml#/Address'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
     post:
       operationId: meCreateAddress
       tags: [Customer]
-      summary: Create saved address
+      summary: Create saved address (first active address becomes default)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [label, line1, pincode, location]
+              properties:
+                label: {type: string, minLength: 1, maxLength: 40}
+                line1: {type: string, minLength: 1, maxLength: 200}
+                line2: {type: string, maxLength: 200, nullable: true}
+                landmark: {type: string, maxLength: 120, nullable: true}
+                pincode: {type: string, pattern: '^[1-9][0-9]{5}$'}
+                location: {$ref: './components/schemas/common.yaml#/GeoPoint'}
+                geocode_source: {type: string, enum: [PIN_DROP, DEVICE_GPS], default: DEVICE_GPS}
+                location_accuracy_m: {type: integer, minimum: 0, nullable: true}
+                access_notes: {type: string, maxLength: 500, nullable: true}
+                is_default: {type: boolean}
       security: [{cookieAuth: []}]
       responses:
         '201':
@@ -411,11 +440,32 @@ paths:
           content:
             application/json:
               schema: {$ref: './components/schemas/domain.yaml#/Address'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
   /v1/me/addresses/{address_id}:
     patch:
       operationId: meUpdateAddress
       tags: [Customer]
-      summary: Update saved address
+      summary: Update saved address (optimistic concurrency via version; 409 VERSION_CONFLICT when stale)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: {type: integer, minimum: 1}
+                label: {type: string, minLength: 1, maxLength: 40}
+                line1: {type: string, minLength: 1, maxLength: 200}
+                line2: {type: string, maxLength: 200, nullable: true}
+                landmark: {type: string, maxLength: 120, nullable: true}
+                pincode: {type: string, pattern: '^[1-9][0-9]{5}$'}
+                location: {$ref: './components/schemas/common.yaml#/GeoPoint'}
+                geocode_source: {type: string, enum: [PIN_DROP, DEVICE_GPS]}
+                location_accuracy_m: {type: integer, minimum: 0, nullable: true}
+                access_notes: {type: string, maxLength: 500, nullable: true}
+                is_default: {type: boolean}
       security: [{cookieAuth: []}]
       parameters:
         - name: address_id
@@ -423,11 +473,19 @@ paths:
           required: true
           schema: {$ref: './components/schemas/common.yaml#/Uuid'}
       responses:
-        '200': {description: Updated}
+        '200':
+          description: Updated address
+          content:
+            application/json:
+              schema: {$ref: './components/schemas/domain.yaml#/Address'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
     delete:
       operationId: meDeleteAddress
       tags: [Customer]
-      summary: Archive saved address
+      summary: Archive saved address (if it was the default, the newest remaining address becomes default)
       security: [{cookieAuth: []}]
       parameters:
         - name: address_id
@@ -436,6 +494,8 @@ paths:
           schema: {$ref: './components/schemas/common.yaml#/Uuid'}
       responses:
         '204': {description: Archived}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /v1/me/vehicles:
     get:
       operationId: meListVehicles

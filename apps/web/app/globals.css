@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@import "@groomygaadi/ui/theme.css";
+
+/* Utility classes live in the shared UI package and in this app. */
+@source "../../../packages/ui/src";
+@source "../components";
+@source "../app";
+
+html {
+  scroll-padding-top: var(--gg-header-h);
+}
+
+body {
+  font-family: var(--gg-font-ui);
+}

@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "@groomygaadi/ui/theme.css";
+
+@source "../../../packages/ui/src";
+
+body {
+  font-family: var(--gg-font-ui);
+}

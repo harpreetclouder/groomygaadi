@@ -17,14 +17,14 @@ Flow: BACKLOG → READY → IN_PROGRESS → REVIEW → TESTING → DONE. Owner =
 ## Sprint 1 — Foundation
 | ID | Task | Owner | Status | Depends |
 |---|---|---|---|---|
-| S1-01 | Monorepo scaffold (pnpm, 3 Next apps, packages, Go module, docker compose, Makefile/scripts, .env.example) | A0 | IN_PROGRESS | S0-08 |
-| S1-02 | Go platform: config, logging, db pool, goose, sqlc, errors(problem+json), request id, rate limit, idempotency, audit, River client/worker, health | A3 | IN_PROGRESS | S1-01 |
-| S1-03 | Identity: OTP (adapter), sessions, RBAC, staff/mechanic gating, session mgmt API | A3 | IN_PROGRESS | S1-02 |
-| S1-04 | Customers (profile, addresses), Vehicles (+ catalogue of makes/models), media upload (presign/complete) | A3 | IN_PROGRESS | S1-03 |
-| S1-05 | Service catalogue + pricing engine + seed (12 categories, DRAFT prices) | A3 | IN_PROGRESS | S1-02 |
-| S1-06 | `packages/ui` implementation (tokens, Tailwind theme, primitives: Button, Field, Select, OTP input, Status, Stepper, Timeline, Sheet, Toast, Skeleton) | A1 | BACKLOG | S0-05, S1-01 |
-| S1-07 | Web: homepage, catalogue, service detail, login/OTP, profile, addresses, vehicles | A2 | BACKLOG | S1-03..06 |
-| S1-08 | Backend integration tests (auth, RBAC, vehicles, catalogue) + test harness | A7 | REVIEW | S1-02 |
+| S1-01 | Monorepo scaffold (pnpm, 3 Next apps, packages, Go module, docker compose, Makefile/scripts, .env.example) | A0 | REVIEW | S0-08 | Install, typecheck, build pass. `mechanic`/`ops` are placeholder shells (S2/S3) |
+| S1-02 | Go platform: config, logging, db pool, goose, errors (problem+json), request id, CSRF, audit | A3 | IN_PROGRESS | S1-01 | Done. Deferred per ADR-019: sqlc (§1), River (§3), idempotency, general rate limit |
+| S1-03 | Identity: OTP (sandbox adapter), sessions, audience binding, logout, session list/revoke | A3 | REVIEW | S1-02 | Integration tests pass. Staff/mechanic provisioning deferred to S2 (ADR-019 §10). Rate-limit values await owner |
+| S1-04 | Customers (profile, addresses), Vehicles (make/model catalogue), media upload (presign/complete) | A3 | IN_PROGRESS | S1-03 | Profile, vehicles, addresses done. Media presign not built (needs MinIO, ADR-013) |
+| S1-05 | Service catalogue + pricing engine + seed (12 categories, DRAFT prices) | A3 | IN_PROGRESS | S1-02 | Catalogue and seed done (all DRAFT). Pricing engine deferred (ADR-019 §10) |
+| S1-06 | `packages/ui` implementation (tokens, Tailwind theme, primitives) | A1 | IN_PROGRESS | S0-05, S1-01 | Done: Button, TextField, SelectField, OtpInput, StatusChip, Notice, Skeleton (10 tests). Pending: Stepper, Timeline, Sheet, Toast (S2) |
+| S1-07 | Web: homepage, catalogue, service detail, login/OTP, profile, addresses, vehicles | A2 | REVIEW | S1-03..06 | All routes build and were smoke-tested in the browser and through the API. Open: interim AI hero image (generation failed twice) |
+| S1-08 | Backend integration tests (auth, RBAC, vehicles, catalogue, addresses) + test harness | A7 | REVIEW | S1-02 | `make test` green. Addresses tests added |
 
 ## Sprint 2 — Booking & scheduling
 S2-01 Serviceability zones + check API (A3) · S2-02 Slot engine (rules, holidays, cut-off, capacity, mechanic

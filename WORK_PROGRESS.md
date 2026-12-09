@@ -17,7 +17,7 @@ A3 backend blueprint completed directly in session:
 **Blockers:** none. **Needs human approval:** Sprint 0 blueprint approval to begin Sprint 1; business decisions B1–B12 (PRD §5, non-blocking — seeded as draft).
 
 ## 2026-12-09 · Sprint 1 (backend foundation, in progress)
-**Branch:** `sprint-1/foundation` (not merged to `main`: web shell S1-06/07 still open).
+**Branch:** `sprint-1/foundation` (not merged to `main`: awaiting owner decision on merge timing).
 **Done (backend):**
 - Infra: `docker-compose.yml` (PostGIS 17-3.5, host port 55432), `Makefile`, `.env.example`, Go module `services/api`.
 - Platform: config (refuses sandbox OTP in production), problem+json errors, request id, access log, panic recovery,
@@ -35,3 +35,23 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 **Needs human approval:** (1) proposed OTP rate-limit values (ADR-019 §6); (2) timing of merge to `main`;
 (3) business decisions B1–B12 still open (seeds are draft).
 **Blockers:** none.
+
+## 2026-12-09 · Sprint 1 (web shell and addresses, milestone report)
+**Done:**
+- Addresses API: list/create/patch/archive, one default per customer, 10 active max, IDOR-safe 404s, `version` conflicts. Integration tests pass.
+- Web `apps/web` (Next.js 16, App Router): homepage, services with car picker, service detail (price for selected model), sign-in (phone → 6-digit code, auto-submits), account guard, profile, vehicles, addresses (device GPS with accuracy).
+- `packages/ui`: Button, TextField, SelectField, OtpInput, StatusChip, Notice, Skeleton (10 tests).
+- Chivo Mono self-hosted for the slashed zero; Newsreader and Archivo via `next/font`.
+- `.env.example` documents `API_ORIGIN` (Next apps read `apps/web/.env.local`). `make generate` also regenerates contract types.
+**Verification:** `make test` green (Go vet + integration on PostGIS). `pnpm -r typecheck` clean. Unit tests: ui 10, web 11. `next build` passes (8 routes).
+Browser and API run: homepage, services, sign-in through the UI with sandbox OTP, account pages, vehicle and address writes through the `/api` proxy, logout and guard redirect.
+**Not done / open:**
+- Interim AI hero image (`hero-doorstep-service.jpg`): generation failed twice. The establishing band is removed until the image exists.
+- Mechanic and ops apps are placeholder shells (S2/S3).
+- Vehicle edit keeps the model fixed (remove and re-add to change it).
+- `Stepper`, `Timeline`, `Sheet`, `Toast` primitives (S2).
+- Media presign (needs MinIO), pricing engine, idempotency, River, general rate limit, admin provisioning (S2). See ADR-019 §12.
+- `/v1/test/sandbox-outbox` returns 501. Local OTPs are read from the `sandbox_outbox` table.
+**Needs human approval:** (1) OTP rate-limit values (ADR-019 §6); (2) merge timing to `main`; (3) B1–B12 business decisions;
+(4) confirm the hero composition: SVG elevation in the hero, AI imagery only in the establishing band.
+**Blockers:** image generation tool error (retry later; no page depends on the missing file).

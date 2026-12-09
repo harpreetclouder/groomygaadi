@@ -25,7 +25,7 @@ Session:
 
 Address:
   type: object
-  required: [id, label, line1, pincode, location, version]
+  required: [id, label, line1, pincode, location, geocode_source, is_default, version]
   properties:
     id: {$ref: './common.yaml#/Uuid'}
     label: {type: string}
@@ -34,6 +34,9 @@ Address:
     landmark: {type: string, nullable: true}
     pincode: {type: string, pattern: '^[0-9]{6}$'}
     location: {$ref: './common.yaml#/GeoPoint'}
+    geocode_source: {type: string, enum: [PIN_DROP, DEVICE_GPS]}
+    location_accuracy_m: {type: integer, minimum: 0, nullable: true}
+    access_notes: {type: string, nullable: true, description: 'Gate, parking or society instructions for the mechanic.'}
     is_default: {type: boolean}
     version: {type: integer}
 
