@@ -1,0 +1,6 @@
+# GroomyGaadi — Redesign Decisions
+
+1. **Preserve CALIBRATED brand DNA (Newsreader + Archivo + Chivo Mono, Graphite/Paper/Silver/Marigold #EE9010, sharp 2px/4px geometry):** Reverts the temporary Inter Tight / 14px-radius experiment so GroomyGaadi retains its distinctive automotive-engineering identity while adopting OrderBlock's storytelling rhythm, dark/light polish, and scroll choreography.
+2. **Zero external animation dependencies:** Implement `ScrollRevealText`, `ImageMaskReveal`, and `DrawLine` using native `IntersectionObserver` + GPU-composited CSS `opacity`/`transform`/`clip-path` instead of adding Framer Motion, keeping JS bundle minimal for 90+ Lighthouse Performance.
+3. **Zero-CLS text reveal:** `ScrollRevealText` renders the full text in layout (via invisible/opacity spans or `sr-only` + fixed sizer) so text never shifts surrounding elements while typing and remains 100% accessible to screen readers and crawlers.
+4. **Honest scope for S2–S4 routes:** Existing customer routes (`/`, `/services`, `/services/[slug]`, `/login`, `/account/*`) are fully wired to the Go API. `apps/mechanic` and `apps/ops` are upgraded to authentic role-specific shells without introducing fake operational data.

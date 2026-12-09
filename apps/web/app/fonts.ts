@@ -1,17 +1,26 @@
-import { Inter_Tight, JetBrains_Mono } from "next/font/google";
+import { Archivo, Newsreader } from "next/font/google";
+import localFont from "next/font/local";
 
-// Display & UI font inspired by OrderBlock: tight-tracked geometric sans-serif.
-export const interTight = Inter_Tight({
+// CALIBRATED brand DNA (DESIGN_SYSTEM §4): Newsreader (editorial display) + Archivo (functional UI).
+export const newsreader = Newsreader({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-inter-tight",
+  axes: ["opsz"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
   display: "swap",
 });
 
-// Technical readouts, numbers, prices, registration plates, and typewriter cursor alignment.
-export const jetbrainsMono = JetBrains_Mono({
+export const archivo = Archivo({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600"],
-  variable: "--font-jetbrains-mono",
+  axes: ["wdth"],
+  variable: "--font-archivo",
+  display: "swap",
+});
+
+// Chivo Mono is self-hosted: the Google Fonts API strips its slashed zero, which registration numbers need.
+export const chivoMono = localFont({
+  src: "./fonts/ChivoMono-wght.woff2",
+  weight: "100 900",
+  variable: "--font-chivo-mono",
   display: "swap",
 });

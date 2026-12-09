@@ -11,3 +11,5 @@ export { Skeleton } from "./skeleton";
 export type { SkeletonProps } from "./skeleton";
 export { StatusChip } from "./status-chip";
 export type { StatusChipProps, StatusTone } from "./status-chip";
+export { THEME_INIT_SCRIPT, ThemeProvider, ThemeToggle, useTheme } from "./theme-provider";
+export type { ResolvedTheme, ThemeMode } from "./theme-provider";

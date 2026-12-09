@@ -91,6 +91,7 @@
   /* Surfaces */
   --gg-color-canvas: var(--gg-paper-50);
   --gg-color-surface: var(--gg-paper-0);
+  --gg-color-surface-raised: var(--gg-white);
   --gg-color-surface-sunken: var(--gg-paper-100);
   --gg-color-surface-overlay: var(--gg-paper-0);
   --gg-color-surface-inverse: var(--gg-graphite-900);
@@ -166,17 +167,17 @@
 
   /* ───────────────────────── Typography ───────────────────────── */
 
-  --gg-font-display: var(--font-inter-tight, "Inter Tight"), -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-  --gg-font-ui: var(--font-inter-tight, "Inter Tight"), -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-  --gg-font-mono: var(--font-jetbrains-mono, "JetBrains Mono"), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --gg-font-display: var(--font-newsreader, "Newsreader"), "Iowan Old Style", "Georgia", serif;
+  --gg-font-ui: var(--font-archivo, "Archivo"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --gg-font-mono: var(--font-chivo-mono, "Chivo Mono"), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   --gg-weight-light: 300;
   --gg-weight-regular: 400;
   --gg-weight-medium: 500;
   --gg-weight-semibold: 600;
   --gg-weight-bold: 700;
-  --gg-weight-display: 780;   /* Inter Tight bold display */
-  --gg-weight-wordmark: 700;  /* Inter Tight wordmark */
+  --gg-weight-display: 380;   /* Newsreader display */
+  --gg-weight-wordmark: 640;  /* Archivo in the wordmark */
 
   /* Archivo width axis (font-stretch) */
   --gg-stretch-condensed: 75%;
@@ -281,8 +282,8 @@
   /* ───────────────────────── Shape, lines, elevation ───────────────────────── */
 
   --gg-radius-0: 0;
-  --gg-radius-xs: 8px;        /* controls, chips, inputs, buttons */
-  --gg-radius-s: 14px;        /* sheets, dialogs, cards, media frames */
+  --gg-radius-xs: 2px;        /* controls, chips, inputs, buttons */
+  --gg-radius-s: 4px;         /* sheets, dialogs, media frames */
   --gg-radius-pill: 9999px;   /* status dots, avatars, live pulse, toggles */
 
   --gg-border-hairline: 1px;
@@ -362,6 +363,7 @@
 
   --gg-color-canvas: var(--gg-graphite-950);
   --gg-color-surface: var(--gg-graphite-900);
+  --gg-color-surface-raised: var(--gg-graphite-850);
   --gg-color-surface-sunken: var(--gg-graphite-950);
   --gg-color-surface-overlay: var(--gg-graphite-800);
   --gg-color-surface-inverse: var(--gg-paper-100);
