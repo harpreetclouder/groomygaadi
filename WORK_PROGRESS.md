@@ -55,3 +55,12 @@ Browser and API run: homepage, services, sign-in through the UI with sandbox OTP
 **Needs human approval:** (1) OTP rate-limit values (ADR-019 §6); (2) merge timing to `main`; (3) B1–B12 business decisions;
 (4) confirm the hero composition: SVG elevation in the hero, AI imagery only in the establishing band.
 **Blockers:** image generation tool error (retry later; no page depends on the missing file).
+
+## 2026-12-09 · Sprint 1 (responsive pass)
+**Done:** layout checked at 390 px and 768 px (Chromium emulation, not real devices). Pass = no horizontal overflow and no element past the viewport edge. No code changes were needed.
+- 390 px: homepage, services, service detail, sign-in, profile, vehicles list and add form, addresses list and add form.
+- 768 px: services, service detail, profile, vehicles list, addresses list.
+- Test data seeded for the check (one vehicle, one address) was removed. Viewport override cleared.
+**Known nit (not changed):** on phone widths the account sidebar links sit above a full-width "Sign out" button. Acceptable; tidy later.
+**Not verified at 768 px:** homepage, sign-in, add forms.
+**Blockers:** none.
