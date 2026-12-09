@@ -37,10 +37,11 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 **Blockers:** none.
 
 ## 2026-12-09 · Homepage establishing band (interim imagery)
-**Done:** `apps/web/app/page.tsx` shows `hero-doorstep-service.jpg` below the hero, before "How a visit works". Crop is 4:5 on mobile and 21:9 from `md` (spec §13 / DESIGN_SYSTEM line 781), with `next/image` and a caption: "Illustrative photo. Not a specific vehicle or technician." Six approved interim files are in `apps/web/public/brand/` (`mechanic-arrival`, `inspection-tyre-tread`, `engine-bay-check`, `workshop-bay`, `vehicle-pickup-flatbed`, plus the hero). Only the hero is referenced so far.
+**Done:** `apps/web/app/page.tsx` shows `hero-doorstep-service.jpg` below the hero, before "How a visit works". Crop is 4:5 on mobile and 21:9 from `md` (spec §13 / DESIGN_SYSTEM line 781), with `next/image` and a caption: "Illustrative photo. Not a specific vehicle or technician." Six approved interim files are in `apps/web/public/brand/` (`mechanic-arrival`, `inspection-tyre-tread`, `engine-bay-check`, `workshop-bay`, `vehicle-pickup-flatbed`, plus the hero).
 **Spec gap (open):** all wired files are 1024 px, below the 3200 px master minimum in DESIGN_SYSTEM §13. Hires masters are still outstanding. `delivery-key-handover.jpg` (4:5) is not generated.
 **Verified:** `pnpm -r typecheck` and `next build` pass. The optimizer serves WebP (1024×440 source). Browser at 390 px: band 358×448 (4:5), no horizontal overflow, mechanic and car in frame. At 1280 px: band 1184×507 (2.33:1), no overflow. Viewport override cleared.
-**Not done:** the other interim images have no section to sit in yet. Placement needs a decision.
+**Service photos (owner choice "services"):** `apps/web/app/services/[slug]/page.tsx` shows a captioned photo keyed by catalogue slug: `oil-filter-change` → `engine-bay-check.jpg`, `wheel-alignment-balancing` → `inspection-tyre-tread.jpg`. The tread photo fits an inspection more than alignment, so it is a stand-in for the only Wheels and tyres service. Verified: 390 px engine photo 358×358, no overflow; 768 px tyre photo 576×720 (4:5), no overflow. Viewport override cleared.
+**Not done:** `mechanic-arrival`, `workshop-bay`, `vehicle-pickup-flatbed` remain unplaced (no matching section yet).
 
 ## 2026-12-09 · Approvals and form layout fix
 **Decided by owner:** OTP rate limits confirmed as proposed in ADR-019 §6 · Sprint 0 blueprint approved (S0-08 DONE) · merge of `sprint-1/foundation` into `main` deferred.

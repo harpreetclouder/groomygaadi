@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button, Notice } from "@groomygaadi/ui";
@@ -8,6 +9,23 @@ import { formatPaise } from "@/lib/money";
 
 export const metadata: Metadata = {
   title: "Service details",
+};
+
+// Interim AI imagery (DESIGN_SYSTEM §13), keyed by catalogue slug. 1024 px until hires masters land.
+type ServicePhoto = { src: string; alt: string; width: number; height: number };
+const SERVICE_PHOTOS: Partial<Record<string, ServicePhoto>> = {
+  "oil-filter-change": {
+    src: "/brand/engine-bay-check.jpg",
+    alt: "Top-down view of an open car bonnet during an engine oil check.",
+    width: 1024,
+    height: 1024,
+  },
+  "wheel-alignment-balancing": {
+    src: "/brand/inspection-tyre-tread.jpg",
+    alt: "Close view of a technician checking tyre tread depth with a gauge.",
+    width: 819,
+    height: 1024,
+  },
 };
 
 type Params = Promise<{ slug: string }>;
@@ -37,6 +55,7 @@ export default async function ServiceDetailPage({ params, searchParams }: { para
   const modelQuery = modelId ? `?model=${modelId}` : "";
   const inclusions = summary.inclusions ?? [];
   const faqs = summary.faqs ?? [];
+  const photo = SERVICE_PHOTOS[slug];
 
   const facts: Array<[string, string]> = [
     ["Duration", `About ${summary.duration_minutes} min`],
@@ -71,6 +90,20 @@ export default async function ServiceDetailPage({ params, searchParams }: { para
           <DraftPricingNotice />
         </div>
       </header>
+
+      {photo ? (
+        <figure className="flex flex-col gap-3 md:max-w-xl">
+          <Image
+            src={photo.src}
+            alt={photo.alt}
+            width={photo.width}
+            height={photo.height}
+            sizes="(min-width: 768px) 36rem, 100vw"
+            className="h-auto w-full border border-line"
+          />
+          <figcaption className="type-caption text-fg-tertiary">Illustrative photo. Not a specific vehicle or technician.</figcaption>
+        </figure>
+      ) : null}
 
       <dl className="grid grid-cols-2 gap-px border border-line bg-line md:grid-cols-4">
         {facts.map(([label, value]) => (
