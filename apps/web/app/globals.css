@@ -13,3 +13,32 @@ html {
 body {
   font-family: var(--gg-font-ui);
 }
+
+/* OrderBlock-inspired architectural grid backdrop for hero */
+.hero-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--gg-color-grid-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--gg-color-grid-minor) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, black 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, black 35%, transparent 100%);
+}
+
+/* Highlighted keyword box in hero H1 */
+.hero-highlight-box {
+  border: 1px solid color-mix(in srgb, var(--gg-color-accent) 65%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--gg-color-accent) 18%, transparent),
+    color-mix(in srgb, var(--gg-color-accent) 5%, transparent)
+  );
+  box-shadow: 0 0 28px -8px color-mix(in srgb, var(--gg-color-accent) 45%, transparent);
+}
+
+/* Soft glow on primary CTA button */
+.glow-cta {
+  box-shadow: 0 0 24px -4px color-mix(in srgb, var(--gg-color-accent) 55%, transparent);
+}
+.glow-cta:hover {
+  box-shadow: 0 0 32px -2px color-mix(in srgb, var(--gg-color-accent) 70%, transparent);
+}

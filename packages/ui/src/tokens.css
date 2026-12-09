@@ -281,9 +281,9 @@
   /* ───────────────────────── Shape, lines, elevation ───────────────────────── */
 
   --gg-radius-0: 0;
-  --gg-radius-xs: 2px;        /* controls, chips, inputs, buttons */
-  --gg-radius-s: 4px;         /* sheets, dialogs, media frames */
-  --gg-radius-pill: 9999px;   /* status dots, avatars, live pulse only */
+  --gg-radius-xs: 8px;        /* controls, chips, inputs, buttons */
+  --gg-radius-s: 14px;        /* sheets, dialogs, cards, media frames */
+  --gg-radius-pill: 9999px;   /* status dots, avatars, live pulse, toggles */
 
   --gg-border-hairline: 1px;
   --gg-border-control: 1px;   /* 2px in high-contrast */

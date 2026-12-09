@@ -11,9 +11,13 @@ type TypewriterProps = {
   text: string;
   /** Milliseconds per character. */
   speedMs?: number;
+  /** Delay before typing begins once in view. */
+  delayMs?: number;
   className?: string;
   /** Render immediately without waiting for intersection (e.g. above-the-fold hero). */
   immediate?: boolean;
+  /** Show blinking cursor while typing. */
+  cursor?: boolean;
 };
 
 /**
@@ -21,9 +25,17 @@ type TypewriterProps = {
  * Keeps the full text in an sr-only span for SEO and screen readers, while
  * typing characters visually once the element scrolls into view.
  */
-export function TypewriterText({ text, speedMs = 28, className, immediate = false }: TypewriterProps) {
+export function TypewriterText({
+  text,
+  speedMs = 22,
+  delayMs = 0,
+  className,
+  immediate = false,
+  cursor = true,
+}: TypewriterProps) {
   const ref = useRef<HTMLSpanElement | null>(null);
-  const [started, setStarted] = useState(immediate);
+  const [inView, setInView] = useState(immediate);
+  const [started, setStarted] = useState(false);
   const [count, setCount] = useState(0);
   const [done, setDone] = useState(false);
 
@@ -31,30 +43,41 @@ export function TypewriterText({ text, speedMs = 28, className, immediate = fals
     if (prefersReducedMotion()) {
       setCount(text.length);
       setDone(true);
+      setInView(true);
       setStarted(true);
       return;
     }
     if (immediate) {
-      setStarted(true);
+      setInView(true);
       return;
     }
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") {
-      setStarted(true);
+      setInView(true);
       return;
     }
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
-          setStarted(true);
+          setInView(true);
           io.disconnect();
         }
       },
-      { threshold: 0.2 },
+      { threshold: 0.15 },
     );
     io.observe(el);
     return () => io.disconnect();
   }, [immediate, text.length]);
+
+  useEffect(() => {
+    if (!inView || started) return;
+    if (delayMs <= 0) {
+      setStarted(true);
+      return;
+    }
+    const id = window.setTimeout(() => setStarted(true), delayMs);
+    return () => window.clearTimeout(id);
+  }, [inView, started, delayMs]);
 
   useEffect(() => {
     if (!started || done) return;
@@ -71,8 +94,8 @@ export function TypewriterText({ text, speedMs = 28, className, immediate = fals
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">
         {text.slice(0, count)}
-        {!done ? (
-          <span className="ml-0.5 inline-block h-[0.85em] w-[0.08em] translate-y-[0.08em] animate-pulse bg-accent align-baseline" />
+        {cursor && started && !done ? (
+          <span className="ml-0.5 inline-block h-[0.85em] w-[0.09em] translate-y-[0.08em] animate-pulse bg-accent align-baseline" />
         ) : null}
       </span>
     </span>
@@ -109,7 +132,7 @@ export function ScrollReveal({ children, className = "", delayMs = 0 }: ScrollRe
           io.disconnect();
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+      { threshold: 0.1, rootMargin: "0px 0px -32px 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -120,7 +143,7 @@ export function ScrollReveal({ children, className = "", delayMs = 0 }: ScrollRe
       ref={ref}
       style={{ transitionDelay: `${delayMs}ms` }}
       className={`transition-all duration-500 ease-out motion-reduce:transition-none ${
-        visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+        visible ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
       } ${className}`}
     >
       {children}
