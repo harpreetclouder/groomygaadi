@@ -36,6 +36,12 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 (3) business decisions B1–B12 still open (seeds are draft).
 **Blockers:** none.
 
+## 2026-12-10 · Sprint 2 kickoff + light/dark theme toggle
+**Done:**
+- Merged `sprint-1/foundation` into `main` (ff-only) and created `sprint-2/booking`.
+- Added global light/dark theme support in `packages/ui/src/tokens.css` (`[data-theme="dark"]` sharing the calibrated dark instrument palette), a no-flash boot script in `apps/web/app/layout.tsx`, and an OrderBlock-inspired segmented Sun/Moon `radiogroup` toggle (`apps/web/components/theme-toggle.tsx`) in `apps/web/components/site-header.tsx`.
+**Next:** Sprint 2 backend core (idempotency middleware, River jobs, S2-01 serviceability, S2-02 slot engine, S2-03 bookings).
+
 ## 2026-12-09 · Homepage establishing band (interim imagery)
 **Done:** `apps/web/app/page.tsx` shows `hero-doorstep-service.jpg` below the hero, before "How a visit works". Crop is 4:5 on mobile and 21:9 from `md` (spec §13 / DESIGN_SYSTEM line 781), with `next/image` and a caption: "Illustrative photo. Not a specific vehicle or technician." Six approved interim files are in `apps/web/public/brand/` (`mechanic-arrival`, `inspection-tyre-tread`, `engine-bay-check`, `workshop-bay`, `vehicle-pickup-flatbed`, plus the hero).
 **Spec gap (open):** all wired files are 1024 px, below the 3200 px master minimum in DESIGN_SYSTEM §13. Hires masters are still outstanding. `delivery-key-handover.jpg` (4:5) is not generated.

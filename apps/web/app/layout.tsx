@@ -12,10 +12,15 @@ export const metadata: Metadata = {
   description: site.description,
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("gg-theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.dataset.theme=t;}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   // Font variables go on <html> so the theme's --gg-font-* tokens resolve everywhere (DESIGN_SYSTEM §4.2).
   return (
-    <html lang="en-IN" className={`${newsreader.variable} ${archivo.variable} ${chivoMono.variable}`}>
+    <html lang="en-IN" suppressHydrationWarning className={`${newsreader.variable} ${archivo.variable} ${chivoMono.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-dvh flex-col bg-canvas text-fg antialiased">
         <a
           href="#main"

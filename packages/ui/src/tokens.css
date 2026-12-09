@@ -352,10 +352,12 @@
   }
 }
 
-/* ───────────────────────── Instrument surface (dark) ─────────────────────────
- * Scoped, not a global dark mode: tracking map/readouts, ops overview & dispatch board.
+/* ───────────────────────── Instrument / Dark surface ─────────────────────────
+ * Used for both scoped instrument panels ([data-surface="instrument"]) and
+ * the user-selectable global dark theme ([data-theme="dark"]).
  */
-[data-surface="instrument"] {
+[data-surface="instrument"],
+[data-theme="dark"] {
   color-scheme: dark;
 
   --gg-color-canvas: var(--gg-graphite-950);

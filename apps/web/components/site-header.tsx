@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
 
 const linkClass = "type-body-s font-semibold text-fg underline-offset-4 hover:underline focus-visible:focus-ring rounded-xs";
@@ -10,14 +11,17 @@ export function SiteHeader() {
         <Link href="/" className="rounded-xs focus-visible:focus-ring" aria-label="GroomyGaadi home">
           <Wordmark className="text-[1.125rem]" />
         </Link>
-        <nav aria-label="Primary" className="flex items-center gap-5">
-          <Link href="/services" className={linkClass}>
-            Services
-          </Link>
-          <Link href="/account" className={linkClass}>
-            Account
-          </Link>
-        </nav>
+        <div className="flex items-center gap-4">
+          <nav aria-label="Primary" className="flex items-center gap-5">
+            <Link href="/services" className={linkClass}>
+              Services
+            </Link>
+            <Link href="/account" className={linkClass}>
+              Account
+            </Link>
+          </nav>
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );
