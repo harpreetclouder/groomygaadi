@@ -47,8 +47,9 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 - `services/api/internal/dispatch` + `httpapi/ops_mechanic_dispatch.go` (S2-04): `GET /v1/ops/bookings`, `POST /v1/ops/bookings/{booking_id}/assign` (STAFF audience, 10-min acceptance window, GiST overlap protection `23P01` → 409, `Idempotency-Key`), `GET /v1/mechanic/jobs`, `POST /v1/mechanic/jobs/{assignment_id}/accept` (transitions booking stage to `MECHANIC_ASSIGNED`, `Idempotency-Key`), `POST /v1/mechanic/jobs/{assignment_id}/reject` (`Idempotency-Key`).
 - `services/api/internal/notifications` + `httpapi/me_notifications.go` (S2-05): deduplicated `Dispatch` (writes `notifications` + `notification_deliveries` `IN_APP`), hooked into booking confirm (`BOOKING_CONFIRMED`) and cancel (`BOOKING_CANCELLED`), `GET /v1/me/notifications`, `GET /v1/me/consents`, `PUT /v1/me/consents` (append-only DPDP consent ledger).
 - `apps/ops` (S2-07): `components/dispatch-board.tsx` + `app/page.tsx` — live Bookings & Dispatch Board wired to `GET /v1/ops/bookings` and `POST /v1/ops/bookings/{booking_id}/assign` with `Idempotency-Key` and staff-session handling.
-**Verified:** `make test` green (`go vet` + all PostGIS integration tests), `pnpm --filter @groomygaadi/web typecheck` + `build` green, `pnpm --filter @groomygaadi/ops typecheck` + `build` green.
-**Next:** S2-08 concurrency tests, or merge `sprint-2/booking` into `main` and begin Sprint 3 (Mechanic operations & live tracking).
+- `services/api/internal/httpapi/concurrency_test.go` (S2-08): 7-way parallel slot-hold race test proving `FOR UPDATE` capacity locking (4 created, 3 conflicts, zero overselling) + immediate capacity restoration on `DELETE /v1/me/booking-holds/{hold_id}`.
+**Verified:** `make test` green (`go vet` + all PostGIS integration tests), `pnpm --filter @groomygaadi/web typecheck` + `build` green, `pnpm --filter @groomygaadi/ops typecheck` + `build` green. Sprint 2 (`S2-01`..`S2-08`) complete and merged into `main`.
+**Next:** Sprint 3 — Mechanic operations, live tracking, and service job lifecycle on `sprint-3/mechanic-ops`.
 
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)
 **Done:**
