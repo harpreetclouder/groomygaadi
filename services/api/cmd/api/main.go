@@ -16,6 +16,7 @@ import (
 	"github.com/groomygaadi/api/internal/bookings"
 	"github.com/groomygaadi/api/internal/catalog"
 	"github.com/groomygaadi/api/internal/customers"
+	"github.com/groomygaadi/api/internal/dispatch"
 	"github.com/groomygaadi/api/internal/httpapi"
 	"github.com/groomygaadi/api/internal/identity"
 	"github.com/groomygaadi/api/internal/platform/config"
@@ -84,6 +85,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		Serviceability: serviceability.NewService(pool),
 		Slots:          slots.NewService(pool),
 		Bookings:       bookings.NewService(pool),
+		Dispatch:       dispatch.NewService(pool),
 		Idempotency:    idempotency.NewStore(pool),
 		CookieSecure:   cfg.CookieSecure,
 	}, cfg.AppOrigins, logger)

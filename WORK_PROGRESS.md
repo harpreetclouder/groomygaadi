@@ -44,8 +44,9 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 - `services/api/internal/slots` + `httpapi/public_slots.go` (S2-02): `GET /v1/public/slots` (IST weekly rules, holidays, cutoff window, `slot_capacity` reservations/overrides, 14-day max range).
 - `services/api/internal/bookings` + `httpapi/me_bookings.go` (S2-03): `POST /v1/me/booking-holds` (`FOR UPDATE` `slot_capacity` lock + 10 min TTL + `Idempotency-Key`), `DELETE /v1/me/booking-holds/{hold_id}`, `POST /v1/me/bookings` (transactional confirm + `GG-XXXXXX` ref + `Idempotency-Key`), `GET /v1/me/bookings`, `GET /v1/me/bookings/{booking_id}` (IDOR-safe 404), `POST /v1/me/bookings/{booking_id}/cancel` (releases slot capacity + `Idempotency-Key`).
 - `apps/web` S2-06 Booking Journey & My Bookings UI: `/book` (`BookingFlow`: service/vehicle/address → serviceability check → live IST slot picker → 10-min hold with GST breakdown → confirm), `/account/bookings` (`BookingsManager`: list + idempotent cancel), added `Bookings` to account nav, enabled `Book this service` CTA on `/services/[slug]`.
-**Verified:** `make test` green (`go vet` + PostGIS integration tests), `pnpm --filter @groomygaadi/web typecheck` and `next build` green (10 routes including `/book` and `/account/bookings`).
-**Next:** S2-04 Dispatch & mechanic assignment, S2-05 Notification engine core, and S2-07 Ops bookings/dispatch board.
+- `services/api/internal/dispatch` + `httpapi/ops_mechanic_dispatch.go` (S2-04): `GET /v1/ops/bookings`, `POST /v1/ops/bookings/{booking_id}/assign` (STAFF audience, 10-min acceptance window, GiST overlap protection `23P01` → 409, `Idempotency-Key`), `GET /v1/mechanic/jobs`, `POST /v1/mechanic/jobs/{assignment_id}/accept` (transitions booking stage to `MECHANIC_ASSIGNED`, `Idempotency-Key`), `POST /v1/mechanic/jobs/{assignment_id}/reject` (`Idempotency-Key`).
+**Verified:** `make test` green (`go vet` + PostGIS integration tests including `TestDispatchAssignOverlapAndMechanicAccept`), `pnpm --filter @groomygaadi/web typecheck` and `next build` green.
+**Next:** S2-05 Notification engine core (sandbox + templates + reminders) and S2-07 Ops dispatch board UI.
 
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)
 **Done:**

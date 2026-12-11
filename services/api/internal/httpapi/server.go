@@ -17,6 +17,7 @@ import (
 	"github.com/groomygaadi/api/internal/bookings"
 	"github.com/groomygaadi/api/internal/catalog"
 	"github.com/groomygaadi/api/internal/customers"
+	"github.com/groomygaadi/api/internal/dispatch"
 	"github.com/groomygaadi/api/internal/gen/api"
 	"github.com/groomygaadi/api/internal/identity"
 	"github.com/groomygaadi/api/internal/platform/httpmw"
@@ -40,6 +41,7 @@ type Deps struct {
 	Serviceability *serviceability.Service
 	Slots          *slots.Service
 	Bookings       *bookings.Service
+	Dispatch       *dispatch.Service
 	Idempotency    *idempotency.Store
 	CookieSecure   bool
 }
