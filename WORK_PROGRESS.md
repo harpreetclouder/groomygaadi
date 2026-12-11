@@ -56,10 +56,11 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 - `apps/ops` (S3-04): `components/mechanic-roster.tsx` wired into `app/page.tsx` — live partner roster (`GET /v1/ops/mechanics`) with one-click verification (`POST /v1/ops/mechanics/{id}/verify`).
 **Verified:** `make test` green (`go vet` + PostGIS integration tests), `pnpm --filter @groomygaadi/mechanic typecheck` + `build` green, `pnpm --filter @groomygaadi/ops typecheck` + `build` green. Sprint 3 merged into `main`.
 
-### 2026-12-12 — Sprint 4 (`sprint-4/workshop-payments`) · S4-01 Ops Control Plane & Booking Timeline
-- `services/api/internal/httpapi/ops_control.go` + `me_bookings.go`: `GET /v1/ops/dashboard` (live KPIs), `GET /v1/ops/zones`, `GET /v1/ops/audit-log`, and `GET /v1/me/bookings/{booking_id}/timeline` (IDOR-safe `booking_stage_history`, seeded on confirm).
-**Verified:** `make test` green (`go vet` + PostGIS integration tests including `TestOpsControlDashboardZonesAuditAndBookingTimeline`).
-**Next:** Wire live KPI strip + zones into `apps/ops`, or continue remaining Ops endpoints (`OpsGetSettings`/`OpsUpdateSettings`, `OpsListEscalations`).
+### 2026-12-12 — Sprint 4 (`sprint-4/workshop-payments`) · S4-01 & S4-02 Ops Control Plane, KPIs & Booking Timeline
+- `services/api/internal/httpapi/ops_control.go` + `me_bookings.go` (S4-01): `GET /v1/ops/dashboard` (live KPIs), `GET /v1/ops/zones`, `GET /v1/ops/audit-log`, and `GET /v1/me/bookings/{booking_id}/timeline` (IDOR-safe `booking_stage_history`, seeded on confirm).
+- `apps/ops` (S4-02): `components/ops-kpis.tsx` wired into `app/page.tsx` — 6-card live KPI strip backed by `GET /v1/ops/dashboard`.
+**Verified:** `make test` green (`go vet` + PostGIS integration tests), `pnpm --filter @groomygaadi/ops typecheck` + `build` green. Merged into `main`.
+**Next:** Remaining Ops endpoints (`OpsGetSettings`/`OpsUpdateSettings`, `OpsListEscalations`, `OpsCreateZone`) or full workspace verification.
 
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)
 **Done:**
