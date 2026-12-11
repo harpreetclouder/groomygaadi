@@ -2,6 +2,7 @@ import { DispatchBoard } from "../components/dispatch-board";
 import { EscalationsQueue } from "../components/escalations-queue";
 import { MechanicRoster } from "../components/mechanic-roster";
 import { OpsKPIs } from "../components/ops-kpis";
+import { StaffAuth } from "../components/staff-auth";
 
 const OPS_MODULES = [
   {
@@ -59,6 +60,8 @@ export default function OpsHome() {
           workflows follow in Sprint 4.
         </p>
       </section>
+
+      <StaffAuth />
 
       <OpsKPIs />
 

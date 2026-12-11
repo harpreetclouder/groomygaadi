@@ -61,6 +61,7 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 - `apps/ops` (S4-02): `components/ops-kpis.tsx` wired into `app/page.tsx` — 6-card live KPI strip backed by `GET /v1/ops/dashboard`.
 - `services/api/internal/httpapi/ops_settings_escalations.go` (S4-03): `GET /v1/ops/settings`, `PUT /v1/ops/settings` (`app_settings` upsert), `GET /v1/ops/escalations`, `POST /v1/ops/escalations/{id}/acknowledge`, `POST /v1/ops/escalations/{id}/resolve`.
 - `apps/ops` (S4-04): `components/escalations-queue.tsx` wired into `app/page.tsx` — live incident triage queue with one-click `Ack` and `Resolve`.
+- **Full Frontend ↔ API Integration:** Added in-browser OTP sign-in to `apps/ops` (`components/staff-auth.tsx`, `STAFF` audience) and `apps/mechanic` (`components/mechanic-auth.tsx`, `MECHANIC` audience), plus Customer Notifications & DPDP Consents (`/account/notifications` in `apps/web`) wired to `/v1/me/notifications` and `/v1/me/consents`.
 **Verified:** Full workspace green on `main` (`make test`, `pnpm -r typecheck`, 10/10 `@groomygaadi/ui` tests, and production builds for `web`, `mechanic`, `ops`).
 **Next:** Ready for user direction (live browser walkthrough, additional features, or deployment prep).
 

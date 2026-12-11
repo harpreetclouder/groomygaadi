@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { MechanicAuth } from "./mechanic-auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
 
@@ -170,13 +171,7 @@ export function MechanicConsole() {
         )}
 
         {authRequired ? (
-          <div className="mt-4 rounded-sm border-2 border-line-strong bg-canvas p-4">
-            <p className="type-body font-semibold text-fg">Mechanic sign-in required</p>
-            <p className="mt-1 type-body-s text-fg-secondary">
-              Authenticate with a <code className="font-mono">MECHANIC</code> session against{" "}
-              <code className="font-mono">{API_BASE}/v1/auth/otp/verify</code> to manage your shift and assigned jobs.
-            </p>
-          </div>
+          <MechanicAuth onSignedIn={() => void loadAll()} />
         ) : (
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {AVAILABILITY_OPTIONS.map((opt) => {
