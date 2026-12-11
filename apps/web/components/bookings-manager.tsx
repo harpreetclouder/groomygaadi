@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, Notice, Skeleton, StatusChip } from "@groomygaadi/ui";
+import { LiveTrackingCard } from "@/components/live-tracking-card";
 import { formatPaise } from "@/lib/money";
 
 type BookingItem = {
@@ -101,6 +102,7 @@ export function BookingsManager() {
                 </StatusChip>
               </div>
               <p className="type-body-s text-fg-secondary">{formatSlotIST(b.slot_start, b.slot_end)}</p>
+              {b.status === "CONFIRMED" ? <LiveTrackingCard bookingId={b.id} stage={b.stage} /> : null}
               <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-3">
                 <span className="type-readout-s numeric font-semibold">
                   Estimated total: {formatPaise(b.price_breakdown.total_paise)}

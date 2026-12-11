@@ -62,7 +62,11 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 - `services/api/internal/httpapi/ops_settings_escalations.go` (S4-03): `GET /v1/ops/settings`, `PUT /v1/ops/settings` (`app_settings` upsert), `GET /v1/ops/escalations`, `POST /v1/ops/escalations/{id}/acknowledge`, `POST /v1/ops/escalations/{id}/resolve`.
 - `apps/ops` (S4-04): `components/escalations-queue.tsx` wired into `app/page.tsx` — live incident triage queue with one-click `Ack` and `Resolve`.
 - **Full Frontend ↔ API Integration:** Added in-browser OTP sign-in to `apps/ops` (`components/staff-auth.tsx`, `STAFF` audience) and `apps/mechanic` (`components/mechanic-auth.tsx`, `MECHANIC` audience), plus Customer Notifications & DPDP Consents (`/account/notifications` in `apps/web`) wired to `/v1/me/notifications` and `/v1/me/consents`.
-**Verified:** Full workspace green on `main` (`make test`, `pnpm -r typecheck`, 10/10 `@groomygaadi/ui` tests, and production builds for `web`, `mechanic`, `ops`).
+- **Mechanic Check-In & Customer Live Tracking:**
+  - `services/api/internal/tracking` + `httpapi/tracking.go` + `ops_mechanic_dispatch.go`: Dispatches `MECHANIC_ASSIGNED_SHARE_LOCATION` notification on mechanic assignment; `POST /v1/mechanic/jobs/{id}/checkin` (transitions stage → `MECHANIC_ON_THE_WAY`, sets mechanic `ON_JOB`, notifies customer `MECHANIC_ON_THE_WAY`, records optional initial GPS fix), `POST /v1/mechanic/jobs/{id}/location` (upserts PostGIS `mechanic_locations`, appends `location_trail`, computes `ST_Distance` + ETA), and IDOR-safe `GET /v1/me/bookings/{id}/tracking` (privacy-guarded to `MECHANIC_ON_THE_WAY`/`MECHANIC_ARRIVED`).
+  - `apps/mechanic/components/mechanic-console.tsx`: High-contrast **"Check In & Share Live Location"** button using `navigator.geolocation.watchPosition` (with desktop `Simulate BLR GPS` fallback).
+  - `apps/web/components/live-tracking-card.tsx` + `bookings-manager.tsx`: 5-second live polling card on `/account/bookings` showing mechanic name, stage, distance, ETA, embedded OpenStreetMap live pin, and Google Maps link.
+**Verified:** `make test` green (including `TestMechanicCheckInNotificationAndCustomerLiveTracking`), `pnpm -r typecheck`, and production builds for `web`, `mechanic`, `ops` all green.
 **Next:** Ready for user direction (live browser walkthrough, additional features, or deployment prep).
 
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)

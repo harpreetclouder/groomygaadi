@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MechanicAuth } from "./mechanic-auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
@@ -39,8 +39,23 @@ export function MechanicConsole() {
   const [loading, setLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [sharingJobId, setSharingJobId] = useState<string | null>(null);
+  const [liveStatus, setLiveStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const watchIdRef = useRef<number | null>(null);
+  const lastSentRef = useRef<number>(0);
+
+  const stopSharing = useCallback(() => {
+    if (watchIdRef.current !== null && typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    setSharingJobId(null);
+    setLiveStatus(null);
+  }, []);
+
+  useEffect(() => () => stopSharing(), [stopSharing]);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -57,12 +72,8 @@ export function MechanicConsole() {
         setJobs([]);
         return;
       }
-      if (!meRes.ok) {
-        throw new Error(`Profile load failed (${meRes.status})`);
-      }
-      if (!jobsRes.ok) {
-        throw new Error(`Jobs load failed (${jobsRes.status})`);
-      }
+      if (!meRes.ok) throw new Error(`Profile load failed (${meRes.status})`);
+      if (!jobsRes.ok) throw new Error(`Jobs load failed (${jobsRes.status})`);
       const meData = (await meRes.json()) as MechanicProfile;
       const jobsData = (await jobsRes.json()) as { items?: MechanicJob[] };
       setProfile(meData);
@@ -89,9 +100,7 @@ export function MechanicConsole() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ availability: next }),
       });
-      if (!res.ok) {
-        throw new Error(`Could not update availability (${res.status})`);
-      }
+      if (!res.ok) throw new Error(`Could not update availability (${res.status})`);
       const updated = (await res.json()) as MechanicProfile;
       setProfile(updated);
       setNotice(`Shift status set to ${updated.availability}.`);
@@ -117,15 +126,93 @@ export function MechanicConsole() {
         body: action === "reject" ? JSON.stringify({ reason: "Unavailable for slot" }) : undefined,
       });
       const body = (await res.json().catch(() => null)) as { detail?: string } | null;
-      if (!res.ok) {
-        throw new Error(body?.detail ?? `Could not ${action} job (${res.status})`);
-      }
-      setNotice(action === "accept" ? "Job accepted." : "Job declined.");
+      if (!res.ok) throw new Error(body?.detail ?? `Could not ${action} job (${res.status})`);
+      setNotice(action === "accept" ? "Job accepted. Tap Check In when departing to share live location." : "Job declined.");
       await loadAll();
     } catch (e) {
       setError(e instanceof Error ? e.message : `Failed to ${action} job.`);
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function sendLocationPing(assignmentId: string, coords: { lat: number; lng: number; accuracy_m?: number; speed_mps?: number }) {
+    const res = await fetch(`${API_BASE}/v1/mechanic/jobs/${assignmentId}/location`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(coords),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { distance_m: number; eta_minutes: number };
+      setLiveStatus(`Live sharing ON · ${data.distance_m}m away · ETA ~${data.eta_minutes} min`);
+    }
+  }
+
+  async function checkInAndShare(assignmentId: string, simulated?: { lat: number; lng: number }) {
+    setBusyId(assignmentId);
+    setError(null);
+    setNotice(null);
+
+    const doCheckIn = async (coords?: { lat: number; lng: number; accuracy_m?: number }) => {
+      try {
+        const res = await fetch(`${API_BASE}/v1/mechanic/jobs/${assignmentId}/checkin`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(coords ?? {}),
+        });
+        const body = (await res.json().catch(() => null)) as { detail?: string; distance_m?: number; eta_minutes?: number } | null;
+        if (!res.ok) throw new Error(body?.detail ?? `Check-in failed (${res.status})`);
+
+        setSharingJobId(assignmentId);
+        setNotice("Checked in! Customer notified and live location is now visible on their dashboard.");
+        if (body?.distance_m !== undefined && body?.eta_minutes !== undefined) {
+          setLiveStatus(`Live sharing ON · ${body.distance_m}m away · ETA ~${body.eta_minutes} min`);
+        } else {
+          setLiveStatus("Live sharing ON · Waiting for GPS fix…");
+        }
+
+        if (!simulated && typeof navigator !== "undefined" && navigator.geolocation) {
+          stopSharing();
+          setSharingJobId(assignmentId);
+          watchIdRef.current = navigator.geolocation.watchPosition(
+            (pos) => {
+              const now = Date.now();
+              if (now - lastSentRef.current < 4000) return;
+              lastSentRef.current = now;
+              void sendLocationPing(assignmentId, {
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude,
+                accuracy_m: pos.coords.accuracy,
+                speed_mps: pos.coords.speed ?? undefined,
+              });
+            },
+            () => setError("GPS watch interrupted — tap Check In again or use Simulated GPS."),
+            { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+          );
+        }
+        await loadAll();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Failed to check in.");
+      } finally {
+        setBusyId(null);
+      }
+    };
+
+    if (simulated) {
+      await doCheckIn(simulated);
+      return;
+    }
+
+    if (typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => void doCheckIn({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy_m: pos.coords.accuracy }),
+        () => void doCheckIn(undefined),
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    } else {
+      await doCheckIn(undefined);
     }
   }
 
@@ -137,7 +224,7 @@ export function MechanicConsole() {
         className="rounded-md border-2 border-line-strong bg-surface p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="type-label text-fg-accent">Field Status · Sprint 3 Live</p>
+          <p className="type-label text-fg-accent">Field Status · Live Tracking Ready</p>
           <button
             type="button"
             onClick={() => void loadAll()}
@@ -159,6 +246,11 @@ export function MechanicConsole() {
           </p>
         )}
 
+        {liveStatus && (
+          <p role="status" className="mt-3 rounded-sm border-2 border-accent-edge bg-accent px-3 py-2 font-mono type-body-s font-semibold text-fg-on-accent">
+            {liveStatus}
+          </p>
+        )}
         {notice && (
           <p role="status" className="mt-3 rounded-sm border-2 border-line-strong bg-canvas px-3 py-2 type-body-s font-semibold text-fg">
             {notice}
@@ -241,6 +333,36 @@ export function MechanicConsole() {
                   className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-line-strong bg-canvas px-4 py-3 type-label font-semibold text-fg"
                 >
                   Decline Job
+                </button>
+              </div>
+            )}
+            {job.status === "ACCEPTED" && (
+              <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+                {sharingJobId === job.id ? (
+                  <button
+                    type="button"
+                    onClick={() => stopSharing()}
+                    className="inline-flex min-h-[52px] flex-1 items-center justify-center rounded-sm border-2 border-danger bg-canvas px-4 py-3 type-label font-semibold text-danger"
+                  >
+                    Stop Live Location Sharing
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busyId === job.id}
+                    onClick={() => void checkInAndShare(job.id)}
+                    className="inline-flex min-h-[52px] flex-1 items-center justify-center rounded-sm border-2 border-line-strong bg-accent px-4 py-3 type-label font-semibold text-fg-on-accent"
+                  >
+                    {busyId === job.id ? "Checking in..." : "Check In & Share Live Location"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={busyId === job.id}
+                  onClick={() => void checkInAndShare(job.id, { lat: 12.9279, lng: 77.6271 })}
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-line-strong bg-canvas px-4 py-3 type-label font-semibold text-fg"
+                >
+                  Simulate BLR GPS
                 </button>
               </div>
             )}

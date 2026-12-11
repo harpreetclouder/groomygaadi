@@ -38,6 +38,7 @@ import (
 	"github.com/groomygaadi/api/internal/providers/sandbox"
 	"github.com/groomygaadi/api/internal/serviceability"
 	"github.com/groomygaadi/api/internal/slots"
+	"github.com/groomygaadi/api/internal/tracking"
 	"github.com/groomygaadi/api/internal/vehicles"
 )
 
@@ -111,6 +112,7 @@ func setup(t *testing.T) *env {
 		Dispatch:       dispatch.NewService(pool),
 		Mechanics:      mechanics.NewService(pool),
 		Notifications:  notifications.NewService(pool),
+		Tracking:       tracking.NewService(pool),
 		Idempotency:    idempotency.NewStore(pool),
 		CookieSecure:   false,
 	}, []string{testOrigin}, slog.New(slog.NewTextHandler(io.Discard, nil)))

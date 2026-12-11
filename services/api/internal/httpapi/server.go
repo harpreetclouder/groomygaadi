@@ -27,6 +27,7 @@ import (
 	"github.com/groomygaadi/api/internal/platform/problem"
 	"github.com/groomygaadi/api/internal/serviceability"
 	"github.com/groomygaadi/api/internal/slots"
+	"github.com/groomygaadi/api/internal/tracking"
 	"github.com/groomygaadi/api/internal/users"
 	"github.com/groomygaadi/api/internal/vehicles"
 )
@@ -46,6 +47,7 @@ type Deps struct {
 	Dispatch       *dispatch.Service
 	Mechanics      *mechanics.Service
 	Notifications  *notifications.Service
+	Tracking       *tracking.Service
 	Idempotency    *idempotency.Store
 	CookieSecure   bool
 }
@@ -70,7 +72,12 @@ func NewRouter(d Deps, origins []string, logger *slog.Logger) http.Handler {
 	r.NotFound(notFound)
 	r.MethodNotAllowed(notFound)
 
-	return api.HandlerWithOptions(&Server{d: d}, api.ChiServerOptions{
+	srv := &Server{d: d}
+	r.Post("/v1/mechanic/jobs/{assignment_id}/checkin", srv.MechanicCheckInJob)
+	r.Post("/v1/mechanic/jobs/{assignment_id}/location", srv.MechanicPingLocation)
+	r.Get("/v1/me/bookings/{booking_id}/tracking", srv.MeGetBookingTracking)
+
+	return api.HandlerWithOptions(srv, api.ChiServerOptions{
 		BaseRouter: r,
 		ErrorHandlerFunc: func(w http.ResponseWriter, req *http.Request, _ error) {
 			problem.Write(w, req, problem.Validation(problem.Field("request", "Path or query parameters are invalid.")))

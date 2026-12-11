@@ -62,6 +62,23 @@ func (s *Server) OpsAssignMechanic(w http.ResponseWriter, r *http.Request, booki
 	}
 	resType := "assignment"
 	_ = s.d.Idempotency.Complete(r.Context(), p.UserID, params.IdempotencyKey, http.StatusCreated, a, &resType, &a.ID)
+	if s.d.Notifications != nil {
+		var mechUserID uuid.UUID
+		if err := s.d.Pool.QueryRow(r.Context(), `SELECT user_id FROM mechanics WHERE id = $1`, body.MechanicID).Scan(&mechUserID); err == nil {
+			_ = s.d.Notifications.Dispatch(
+				r.Context(),
+				"assignment.share_location:"+a.ID.String(),
+				mechUserID,
+				&a.BookingID,
+				"MECHANIC_ASSIGNED_SHARE_LOCATION",
+				map[string]any{
+					"assignment_id": a.ID.String(),
+					"booking_ref":   a.BookingRef,
+					"message":       "New job assigned. Accept and check in to share your live location with the customer.",
+				},
+			)
+		}
+	}
 	writeJSON(w, http.StatusCreated, a)
 }
 
