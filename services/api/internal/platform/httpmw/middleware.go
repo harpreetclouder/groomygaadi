@@ -79,16 +79,35 @@ func Recover(logger *slog.Logger) func(http.Handler) http.Handler {
 	}
 }
 
-// OriginCheck rejects state-changing requests whose Origin header is missing or not an allowed app origin.
+// OriginCheck enforces CSRF Origin checks (ADR-011) and emits CORS headers + OPTIONS preflight responses for allowed app origins.
 func OriginCheck(allowed map[string]struct{}) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			origin := r.Header.Get("Origin")
+			_, originAllowed := allowed[origin]
+			if origin != "" && originAllowed {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				w.Header().Set("Access-Control-Allow-Credentials", "true")
+				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Idempotency-Key, X-Request-Id")
+				w.Header().Add("Vary", "Origin")
+			}
+
+			if r.Method == http.MethodOptions {
+				if origin != "" && !originAllowed {
+					problem.Write(w, r, problem.Forbidden("This request came from an origin that is not allowed."))
+					return
+				}
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+
 			switch r.Method {
-			case http.MethodGet, http.MethodHead, http.MethodOptions:
+			case http.MethodGet, http.MethodHead:
 				next.ServeHTTP(w, r)
 				return
 			}
-			if _, ok := allowed[r.Header.Get("Origin")]; !ok {
+			if !originAllowed {
 				problem.Write(w, r, problem.Forbidden("This request came from an origin that is not allowed."))
 				return
 			}

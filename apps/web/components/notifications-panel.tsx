@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@groomygaadi/ui";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
-
 interface NotificationItem {
   id: string;
   template_key: string;
@@ -28,8 +26,8 @@ export function NotificationsPanel() {
     setLoading(true);
     try {
       const [nRes, cRes] = await Promise.all([
-        fetch(`${API_BASE}/v1/me/notifications`, { credentials: "include" }),
-        fetch(`${API_BASE}/v1/me/consents`, { credentials: "include" }),
+        fetch("/api/v1/me/notifications", { cache: "no-store" }),
+        fetch("/api/v1/me/consents", { cache: "no-store" }),
       ]);
       if (nRes.ok) {
         const d = (await nRes.json()) as { items?: NotificationItem[] };
@@ -51,9 +49,8 @@ export function NotificationsPanel() {
   async function toggleWhatsApp(granted: boolean) {
     setBusy(true);
     try {
-      await fetch(`${API_BASE}/v1/me/consents`, {
+      await fetch("/api/v1/me/consents", {
         method: "PUT",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           channel: "WHATSAPP",
