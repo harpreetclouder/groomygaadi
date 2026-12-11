@@ -40,7 +40,7 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 **Done:**
 - Created `docs/REDESIGN_AUDIT.md`, `docs/REDESIGN_PLAN.md`, `docs/REDESIGN_TASK_BOARD.md`, `docs/REDESIGN_DECISIONS.md`, and `docs/REDESIGN_COMPLETION_REPORT.md`.
 - Restored CALIBRATED brand DNA (`Newsreader`, `Archivo`, self-hosted `Chivo Mono`, `2px`/`4px` radii, Graphite / Warm Paper / Silver / Marigold `#EE9010`) with dual-theme `ThemeProvider` + 3-way `Light | System | Dark` `ThemeToggle` in `packages/ui/src/theme-provider.tsx`.
-- Built zero-CLS `ScrollRevealText` (`char`, `word`, `line`, `number` modes), `ImageMaskReveal`, and `DrawLine` in `apps/web/components/scroll-reveal-text.tsx`.
+- Built zero-CLS `ScrollRevealText` (`char`, `word`, `line`, `number` modes), `ImageMaskReveal`, and `DrawLine` in `apps/web/components/scroll-reveal-text.tsx` (replays on scroll up and down by default via `once = false`).
 - Redesigned `apps/web/app/page.tsx` ("Car care, without the garage visit.") and `apps/web/components/site-header.tsx` (full public nav + mobile menu).
 - Upgraded `apps/mechanic` (outdoor high-contrast, 48px+ targets) and `apps/ops` (compact control shell with `ThemeProvider` + `ThemeToggle`).
 **Verified:** `pnpm -r typecheck`, 10/10 `@groomygaadi/ui` tests, production builds for `web`, `mechanic`, `ops`, and browser QA (Light, Dark, Mobile 390px, zero overflow).

@@ -23,7 +23,7 @@ function useReducedMotion(): boolean {
 
 function useInViewTrigger(
   ref: React.RefObject<Element | null>,
-  { immediate = false, once = true, reducedMotion = false }: { immediate?: boolean; once?: boolean; reducedMotion?: boolean },
+  { immediate = false, once = false, reducedMotion = false }: { immediate?: boolean; once?: boolean; reducedMotion?: boolean },
 ): boolean {
   const [active, setActive] = useState(immediate || reducedMotion);
 
@@ -71,7 +71,7 @@ export function ScrollRevealText({
   speedMs,
   delayMs = 0,
   cursor = false,
-  once = true,
+  once = false,
   immediate = false,
   className = "",
 }: ScrollRevealTextProps) {
@@ -241,7 +241,7 @@ export interface ImageMaskRevealProps {
 export function ImageMaskReveal({
   children,
   delayMs = 0,
-  once = true,
+  once = false,
   className = "",
 }: ImageMaskRevealProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -284,7 +284,7 @@ export function DrawLine({
 }: DrawLineProps) {
   const ref = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
-  const active = useInViewTrigger(ref, { immediate, once: true, reducedMotion });
+  const active = useInViewTrigger(ref, { immediate, once: false, reducedMotion });
 
   return (
     <div ref={ref} aria-hidden="true" className={`relative flex items-center ${className}`}>
@@ -321,7 +321,7 @@ export interface ScrollRevealProps {
 export function ScrollReveal({
   children,
   delayMs = 0,
-  once = true,
+  once = false,
   className = "",
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement>(null);
