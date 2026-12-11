@@ -31,6 +31,7 @@ import (
 	"github.com/groomygaadi/api/internal/dispatch"
 	"github.com/groomygaadi/api/internal/httpapi"
 	"github.com/groomygaadi/api/internal/identity"
+	"github.com/groomygaadi/api/internal/mechanics"
 	"github.com/groomygaadi/api/internal/notifications"
 	"github.com/groomygaadi/api/internal/platform/db"
 	"github.com/groomygaadi/api/internal/platform/idempotency"
@@ -108,6 +109,7 @@ func setup(t *testing.T) *env {
 		Slots:          slots.NewService(pool),
 		Bookings:       bookings.NewService(pool),
 		Dispatch:       dispatch.NewService(pool),
+		Mechanics:      mechanics.NewService(pool),
 		Notifications:  notifications.NewService(pool),
 		Idempotency:    idempotency.NewStore(pool),
 		CookieSecure:   false,

@@ -153,6 +153,27 @@ func (s *Service) mechanicIDByUser(ctx context.Context, userID uuid.UUID) (uuid.
 	return mid, err
 }
 
+func (s *Service) GetMechanicJob(ctx context.Context, userID, assignmentID uuid.UUID) (Assignment, error) {
+	mid, err := s.mechanicIDByUser(ctx, userID)
+	if err != nil {
+		return Assignment{}, err
+	}
+	var a Assignment
+	err = s.pool.QueryRow(ctx, `
+		SELECT a.id, a.booking_id, b.ref, a.mechanic_id, a.kind, a.status, a.reserved_from, a.reserved_to, a.respond_by, a.accepted_at
+		FROM assignments a
+		JOIN bookings b ON b.id = a.booking_id
+		WHERE a.id = $1 AND a.mechanic_id = $2
+	`, assignmentID, mid).Scan(
+		&a.ID, &a.BookingID, &a.BookingRef, &a.MechanicID, &a.Kind, &a.Status,
+		&a.ReservedFrom, &a.ReservedTo, &a.RespondBy, &a.AcceptedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Assignment{}, problem.NotFound("Assignment not found.")
+	}
+	return a, err
+}
+
 func (s *Service) MechanicListJobs(ctx context.Context, userID uuid.UUID) ([]Assignment, error) {
 	mid, err := s.mechanicIDByUser(ctx, userID)
 	if err != nil {

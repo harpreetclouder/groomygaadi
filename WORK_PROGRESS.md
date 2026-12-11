@@ -49,7 +49,11 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 - `apps/ops` (S2-07): `components/dispatch-board.tsx` + `app/page.tsx` — live Bookings & Dispatch Board wired to `GET /v1/ops/bookings` and `POST /v1/ops/bookings/{booking_id}/assign` with `Idempotency-Key` and staff-session handling.
 - `services/api/internal/httpapi/concurrency_test.go` (S2-08): 7-way parallel slot-hold race test proving `FOR UPDATE` capacity locking (4 created, 3 conflicts, zero overselling) + immediate capacity restoration on `DELETE /v1/me/booking-holds/{hold_id}`.
 **Verified:** `make test` green (`go vet` + all PostGIS integration tests), `pnpm --filter @groomygaadi/web typecheck` + `build` green, `pnpm --filter @groomygaadi/ops typecheck` + `build` green. Sprint 2 (`S2-01`..`S2-08`) complete and merged into `main`.
-**Next:** Sprint 3 — Mechanic operations, live tracking, and service job lifecycle on `sprint-3/mechanic-ops`.
+
+### 2026-12-12 — Sprint 3 (`sprint-3/mechanic-ops`) · S3-01 & S3-02 Mechanic Profile, Availability & Ops Roster
+- `services/api/internal/mechanics` + `httpapi/mechanic_ops.go` + `dispatch.GetMechanicJob`: `GET /v1/mechanic/me`, `PUT /v1/mechanic/me/availability`, `GET /v1/mechanic/jobs/{assignment_id}` (IDOR-safe), `GET /v1/ops/mechanics`, `POST /v1/ops/mechanics`, `POST /v1/ops/mechanics/{mechanic_id}/verify`.
+**Verified:** `make test` green (`go vet` + PostGIS integration tests including `TestMechanicRosterVerifyAndAvailability`).
+**Next:** S3-03 Mechanic field UI (`apps/mechanic`) wired to `/v1/mechanic/me`, `/v1/mechanic/me/availability`, and `/v1/mechanic/jobs` (accept/reject).
 
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)
 **Done:**
