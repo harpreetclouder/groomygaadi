@@ -59,8 +59,9 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 ### 2026-12-12 — Sprint 4 (`sprint-4/workshop-payments`) · S4-01 & S4-02 Ops Control Plane, KPIs & Booking Timeline
 - `services/api/internal/httpapi/ops_control.go` + `me_bookings.go` (S4-01): `GET /v1/ops/dashboard` (live KPIs), `GET /v1/ops/zones`, `GET /v1/ops/audit-log`, and `GET /v1/me/bookings/{booking_id}/timeline` (IDOR-safe `booking_stage_history`, seeded on confirm).
 - `apps/ops` (S4-02): `components/ops-kpis.tsx` wired into `app/page.tsx` — 6-card live KPI strip backed by `GET /v1/ops/dashboard`.
-**Verified:** `make test` green (`go vet` + PostGIS integration tests), `pnpm --filter @groomygaadi/ops typecheck` + `build` green. Merged into `main`.
-**Next:** Remaining Ops endpoints (`OpsGetSettings`/`OpsUpdateSettings`, `OpsListEscalations`, `OpsCreateZone`) or full workspace verification.
+- `services/api/internal/httpapi/ops_settings_escalations.go` (S4-03): `GET /v1/ops/settings`, `PUT /v1/ops/settings` (`app_settings` upsert), `GET /v1/ops/escalations`, `POST /v1/ops/escalations/{id}/acknowledge`, `POST /v1/ops/escalations/{id}/resolve`.
+**Verified:** Full workspace green on `main` (`make test`, `pnpm -r typecheck`, 10/10 `@groomygaadi/ui` tests, and production builds for `web`, `mechanic`, `ops`).
+**Next:** Ready for user direction (live browser walkthrough, additional features, or deployment prep).
 
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)
 **Done:**
