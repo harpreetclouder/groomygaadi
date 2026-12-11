@@ -1,4 +1,5 @@
 import { DispatchBoard } from "../components/dispatch-board";
+import { EscalationsQueue } from "../components/escalations-queue";
 import { MechanicRoster } from "../components/mechanic-roster";
 import { OpsKPIs } from "../components/ops-kpis";
 
@@ -64,6 +65,8 @@ export default function OpsHome() {
       <DispatchBoard />
 
       <MechanicRoster />
+
+      <EscalationsQueue />
 
       <section aria-label="Operational modules" className="grid gap-3 md:grid-cols-2">
         {OPS_MODULES.map((mod) => (
