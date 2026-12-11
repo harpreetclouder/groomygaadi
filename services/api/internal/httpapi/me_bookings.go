@@ -153,6 +153,12 @@ func (s *Server) MeConfirmBooking(w http.ResponseWriter, r *http.Request, params
 	out := toBooking(b)
 	resType := "booking"
 	_ = s.d.Idempotency.Complete(r.Context(), p.UserID, params.IdempotencyKey, http.StatusCreated, out, &resType, &b.ID)
+	if evID, err := uuid.NewV7(); err == nil {
+		_, _ = s.d.Pool.Exec(r.Context(), `
+			INSERT INTO booking_stage_history (id, booking_id, to_stage, actor_id, actor_role, note)
+			VALUES ($1, $2, 'CONFIRMED', $3, 'CUSTOMER', 'Booking confirmed')
+		`, evID, b.ID, p.UserID)
+	}
 	if s.d.Notifications != nil {
 		_ = s.d.Notifications.Dispatch(r.Context(), "booking.confirmed:"+b.ID.String(), p.UserID, &b.ID, "BOOKING_CONFIRMED", map[string]any{"ref": b.Ref})
 	}
