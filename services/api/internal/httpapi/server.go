@@ -19,7 +19,9 @@ import (
 	"github.com/groomygaadi/api/internal/gen/api"
 	"github.com/groomygaadi/api/internal/identity"
 	"github.com/groomygaadi/api/internal/platform/httpmw"
+	"github.com/groomygaadi/api/internal/platform/idempotency"
 	"github.com/groomygaadi/api/internal/platform/problem"
+	"github.com/groomygaadi/api/internal/serviceability"
 	"github.com/groomygaadi/api/internal/users"
 	"github.com/groomygaadi/api/internal/vehicles"
 )
@@ -27,13 +29,15 @@ import (
 const maxBodyBytes = 64 << 10
 
 type Deps struct {
-	Pool         *pgxpool.Pool
-	Identity     *identity.Service
-	Customers    *customers.Service
-	Vehicles     *vehicles.Service
-	Addresses    *addresses.Service
-	Catalog      *catalog.Service
-	CookieSecure bool
+	Pool           *pgxpool.Pool
+	Identity       *identity.Service
+	Customers      *customers.Service
+	Vehicles       *vehicles.Service
+	Addresses      *addresses.Service
+	Catalog        *catalog.Service
+	Serviceability *serviceability.Service
+	Idempotency    *idempotency.Store
+	CookieSecure   bool
 }
 
 // Server embeds api.Unimplemented, so operations that are not built in this sprint answer 501.

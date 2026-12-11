@@ -36,6 +36,14 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 (3) business decisions B1–B12 still open (seeds are draft).
 **Blockers:** none.
 
+## 2026-12-12 · Sprint 2 backend core (S2-01 Serviceability + Idempotency store)
+**Done:**
+- Migration `00003_seed_zones.sql`: seeded draft South Bangalore launch zone (`BLR-SOUTH-01`), 7 pincodes (`560011`..`560102`), and weekly `zone_slot_rules` (Mon–Sun IST).
+- `services/api/internal/platform/idempotency`: Postgres-backed `Idempotency-Key` store (`Begin`/`Complete`, SHA-256 request-hash conflict detection, 30s crash-recovery lease, 24h TTL).
+- `services/api/internal/serviceability` + `httpapi/public_serviceability.go`: `POST /v1/public/serviceability/check` (PostGIS `ST_Covers`/`ST_DWithin` + pincode fallback) and `POST /v1/public/launch-leads` (consent-enforced).
+**Verified:** `make test` green (`go vet` + PostGIS integration tests including `TestServiceabilityAndLaunchLeads` and `TestIdempotencyStoreReplayAndConflict`).
+**Next:** S2-02 Slot engine (`GET /v1/public/slots`) and S2-03 Booking holds/confirm/reschedule/cancel.
+
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)
 **Done:**
 - Created `docs/REDESIGN_AUDIT.md`, `docs/REDESIGN_PLAN.md`, `docs/REDESIGN_TASK_BOARD.md`, `docs/REDESIGN_DECISIONS.md`, and `docs/REDESIGN_COMPLETION_REPORT.md`.

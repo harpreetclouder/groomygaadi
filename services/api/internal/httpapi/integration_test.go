@@ -30,7 +30,9 @@ import (
 	"github.com/groomygaadi/api/internal/httpapi"
 	"github.com/groomygaadi/api/internal/identity"
 	"github.com/groomygaadi/api/internal/platform/db"
+	"github.com/groomygaadi/api/internal/platform/idempotency"
 	"github.com/groomygaadi/api/internal/providers/sandbox"
+	"github.com/groomygaadi/api/internal/serviceability"
 	"github.com/groomygaadi/api/internal/vehicles"
 )
 
@@ -96,9 +98,11 @@ func setup(t *testing.T) *env {
 		Identity:     identity.NewService(pool, []byte("test-pepper-0123456789abcdef0123456789"), otp),
 		Customers:    customers.NewService(pool),
 		Vehicles:     vehicles.NewService(pool),
-		Addresses:    addresses.NewService(pool),
-		Catalog:      catalog.NewService(pool),
-		CookieSecure: false,
+		Addresses:      addresses.NewService(pool),
+		Catalog:        catalog.NewService(pool),
+		Serviceability: serviceability.NewService(pool),
+		Idempotency:    idempotency.NewStore(pool),
+		CookieSecure:   false,
 	}, []string{testOrigin}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
