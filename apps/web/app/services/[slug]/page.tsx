@@ -132,9 +132,12 @@ export default async function ServiceDetailPage({ params, searchParams }: { para
           Final price and tax are confirmed at booking.
         </p>
         <div className="flex flex-wrap items-center gap-4 pt-2">
-          <Button size="l" disabled>
-            Booking opens in a later release
-          </Button>
+          <Link
+            href={`/book?service=${summary.id}`}
+            className="inline-flex h-control-l items-center rounded-xs border border-accent-edge bg-accent px-6 type-body font-semibold text-fg-on-accent transition-colors hover:bg-accent-hover focus-visible:focus-ring"
+          >
+            Book this service
+          </Link>
           <Link
             href="/account/vehicles"
             className="type-body-s font-semibold underline underline-offset-4 focus-visible:focus-ring"

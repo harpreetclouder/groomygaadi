@@ -5,6 +5,7 @@ import { requireCustomer } from "@/lib/session";
 
 const links = [
   { href: "/account", label: "Profile" },
+  { href: "/account/bookings", label: "Bookings" },
   { href: "/account/vehicles", label: "Vehicles" },
   { href: "/account/addresses", label: "Addresses" },
 ];
