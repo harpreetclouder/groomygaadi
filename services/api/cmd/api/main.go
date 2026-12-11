@@ -22,6 +22,7 @@ import (
 	"github.com/groomygaadi/api/internal/platform/idempotency"
 	"github.com/groomygaadi/api/internal/providers/sandbox"
 	"github.com/groomygaadi/api/internal/serviceability"
+	"github.com/groomygaadi/api/internal/slots"
 	"github.com/groomygaadi/api/internal/vehicles"
 )
 
@@ -80,6 +81,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		Addresses:      addresses.NewService(pool),
 		Catalog:        catalog.NewService(pool),
 		Serviceability: serviceability.NewService(pool),
+		Slots:          slots.NewService(pool),
 		Idempotency:    idempotency.NewStore(pool),
 		CookieSecure:   cfg.CookieSecure,
 	}, cfg.AppOrigins, logger)

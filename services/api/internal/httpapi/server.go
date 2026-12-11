@@ -22,6 +22,7 @@ import (
 	"github.com/groomygaadi/api/internal/platform/idempotency"
 	"github.com/groomygaadi/api/internal/platform/problem"
 	"github.com/groomygaadi/api/internal/serviceability"
+	"github.com/groomygaadi/api/internal/slots"
 	"github.com/groomygaadi/api/internal/users"
 	"github.com/groomygaadi/api/internal/vehicles"
 )
@@ -36,6 +37,7 @@ type Deps struct {
 	Addresses      *addresses.Service
 	Catalog        *catalog.Service
 	Serviceability *serviceability.Service
+	Slots          *slots.Service
 	Idempotency    *idempotency.Store
 	CookieSecure   bool
 }

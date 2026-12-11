@@ -41,8 +41,9 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 - Migration `00003_seed_zones.sql`: seeded draft South Bangalore launch zone (`BLR-SOUTH-01`), 7 pincodes (`560011`..`560102`), and weekly `zone_slot_rules` (Mon–Sun IST).
 - `services/api/internal/platform/idempotency`: Postgres-backed `Idempotency-Key` store (`Begin`/`Complete`, SHA-256 request-hash conflict detection, 30s crash-recovery lease, 24h TTL).
 - `services/api/internal/serviceability` + `httpapi/public_serviceability.go`: `POST /v1/public/serviceability/check` (PostGIS `ST_Covers`/`ST_DWithin` + pincode fallback) and `POST /v1/public/launch-leads` (consent-enforced).
-**Verified:** `make test` green (`go vet` + PostGIS integration tests including `TestServiceabilityAndLaunchLeads` and `TestIdempotencyStoreReplayAndConflict`).
-**Next:** S2-02 Slot engine (`GET /v1/public/slots`) and S2-03 Booking holds/confirm/reschedule/cancel.
+- `services/api/internal/slots` + `httpapi/public_slots.go` (S2-02): `GET /v1/public/slots` (IST weekly rules, holidays, cutoff window, `slot_capacity` reservations/overrides, 14-day max range).
+**Verified:** `make test` green (`go vet` + PostGIS integration tests including `TestServiceabilityAndLaunchLeads`, `TestIdempotencyStoreReplayAndConflict`, and `TestPublicSlotsRulesHolidaysCapacityAndCutoff`).
+**Next:** S2-03 Booking holds, confirm, reschedule, and cancel with locks + idempotency.
 
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)
 **Done:**
