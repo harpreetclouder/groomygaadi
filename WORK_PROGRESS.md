@@ -50,10 +50,11 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 - `services/api/internal/httpapi/concurrency_test.go` (S2-08): 7-way parallel slot-hold race test proving `FOR UPDATE` capacity locking (4 created, 3 conflicts, zero overselling) + immediate capacity restoration on `DELETE /v1/me/booking-holds/{hold_id}`.
 **Verified:** `make test` green (`go vet` + all PostGIS integration tests), `pnpm --filter @groomygaadi/web typecheck` + `build` green, `pnpm --filter @groomygaadi/ops typecheck` + `build` green. Sprint 2 (`S2-01`..`S2-08`) complete and merged into `main`.
 
-### 2026-12-12 — Sprint 3 (`sprint-3/mechanic-ops`) · S3-01 & S3-02 Mechanic Profile, Availability & Ops Roster
-- `services/api/internal/mechanics` + `httpapi/mechanic_ops.go` + `dispatch.GetMechanicJob`: `GET /v1/mechanic/me`, `PUT /v1/mechanic/me/availability`, `GET /v1/mechanic/jobs/{assignment_id}` (IDOR-safe), `GET /v1/ops/mechanics`, `POST /v1/ops/mechanics`, `POST /v1/ops/mechanics/{mechanic_id}/verify`.
-**Verified:** `make test` green (`go vet` + PostGIS integration tests including `TestMechanicRosterVerifyAndAvailability`).
-**Next:** S3-03 Mechanic field UI (`apps/mechanic`) wired to `/v1/mechanic/me`, `/v1/mechanic/me/availability`, and `/v1/mechanic/jobs` (accept/reject).
+### 2026-12-12 — Sprint 3 (`sprint-3/mechanic-ops`) · S3-01, S3-02 & S3-03 Mechanic Ops
+- `services/api/internal/mechanics` + `httpapi/mechanic_ops.go` + `dispatch.GetMechanicJob` (S3-01/S3-02): `GET /v1/mechanic/me`, `PUT /v1/mechanic/me/availability`, `GET /v1/mechanic/jobs/{assignment_id}` (IDOR-safe), `GET /v1/ops/mechanics`, `POST /v1/ops/mechanics`, `POST /v1/ops/mechanics/{mechanic_id}/verify`.
+- `apps/mechanic` (S3-03): `components/mechanic-console.tsx` + `app/page.tsx` — high-contrast 48px+ touch target Field Console wired to `/v1/mechanic/me`, `/v1/mechanic/me/availability`, and `/v1/mechanic/jobs` (Accept/Reject with `Idempotency-Key`).
+**Verified:** `make test` green (`go vet` + PostGIS integration tests), `pnpm --filter @groomygaadi/mechanic typecheck` + `build` green.
+**Next:** Ops mechanic roster UI in `apps/ops`, or merge `sprint-3/mechanic-ops` into `main` and proceed to Sprint 4.
 
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)
 **Done:**
