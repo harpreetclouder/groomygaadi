@@ -25,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/groomygaadi/api/internal/addresses"
+	"github.com/groomygaadi/api/internal/bookings"
 	"github.com/groomygaadi/api/internal/catalog"
 	"github.com/groomygaadi/api/internal/customers"
 	"github.com/groomygaadi/api/internal/httpapi"
@@ -103,6 +104,7 @@ func setup(t *testing.T) *env {
 		Catalog:        catalog.NewService(pool),
 		Serviceability: serviceability.NewService(pool),
 		Slots:          slots.NewService(pool),
+		Bookings:       bookings.NewService(pool),
 		Idempotency:    idempotency.NewStore(pool),
 		CookieSecure:   false,
 	}, []string{testOrigin}, slog.New(slog.NewTextHandler(io.Discard, nil)))

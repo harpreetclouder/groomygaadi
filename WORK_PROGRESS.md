@@ -42,8 +42,9 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 - `services/api/internal/platform/idempotency`: Postgres-backed `Idempotency-Key` store (`Begin`/`Complete`, SHA-256 request-hash conflict detection, 30s crash-recovery lease, 24h TTL).
 - `services/api/internal/serviceability` + `httpapi/public_serviceability.go`: `POST /v1/public/serviceability/check` (PostGIS `ST_Covers`/`ST_DWithin` + pincode fallback) and `POST /v1/public/launch-leads` (consent-enforced).
 - `services/api/internal/slots` + `httpapi/public_slots.go` (S2-02): `GET /v1/public/slots` (IST weekly rules, holidays, cutoff window, `slot_capacity` reservations/overrides, 14-day max range).
-**Verified:** `make test` green (`go vet` + PostGIS integration tests including `TestServiceabilityAndLaunchLeads`, `TestIdempotencyStoreReplayAndConflict`, and `TestPublicSlotsRulesHolidaysCapacityAndCutoff`).
-**Next:** S2-03 Booking holds, confirm, reschedule, and cancel with locks + idempotency.
+- `services/api/internal/bookings` + `httpapi/me_bookings.go` (S2-03): `POST /v1/me/booking-holds` (`FOR UPDATE` `slot_capacity` lock + 10 min TTL + `Idempotency-Key`), `DELETE /v1/me/booking-holds/{hold_id}`, `POST /v1/me/bookings` (transactional confirm + `GG-XXXXXX` ref + `Idempotency-Key`), `GET /v1/me/bookings`, `GET /v1/me/bookings/{booking_id}` (IDOR-safe 404), `POST /v1/me/bookings/{booking_id}/cancel` (releases slot capacity + `Idempotency-Key`).
+**Verified:** `make test` green (`go vet` + PostGIS integration tests including `TestServiceabilityAndLaunchLeads`, `TestIdempotencyStoreReplayAndConflict`, `TestPublicSlotsRulesHolidaysCapacityAndCutoff`, and `TestBookingHoldConfirmListGetCancelAndIdempotency`).
+**Next:** S2-04 Dispatch & mechanic assignment, S2-05 Notification engine, and S2-06 Web booking journey UI.
 
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)
 **Done:**

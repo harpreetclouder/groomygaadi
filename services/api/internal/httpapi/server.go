@@ -14,6 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/groomygaadi/api/internal/addresses"
+	"github.com/groomygaadi/api/internal/bookings"
 	"github.com/groomygaadi/api/internal/catalog"
 	"github.com/groomygaadi/api/internal/customers"
 	"github.com/groomygaadi/api/internal/gen/api"
@@ -38,6 +39,7 @@ type Deps struct {
 	Catalog        *catalog.Service
 	Serviceability *serviceability.Service
 	Slots          *slots.Service
+	Bookings       *bookings.Service
 	Idempotency    *idempotency.Store
 	CookieSecure   bool
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/groomygaadi/api/internal/addresses"
+	"github.com/groomygaadi/api/internal/bookings"
 	"github.com/groomygaadi/api/internal/catalog"
 	"github.com/groomygaadi/api/internal/customers"
 	"github.com/groomygaadi/api/internal/httpapi"
@@ -82,6 +83,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		Catalog:        catalog.NewService(pool),
 		Serviceability: serviceability.NewService(pool),
 		Slots:          slots.NewService(pool),
+		Bookings:       bookings.NewService(pool),
 		Idempotency:    idempotency.NewStore(pool),
 		CookieSecure:   cfg.CookieSecure,
 	}, cfg.AppOrigins, logger)
