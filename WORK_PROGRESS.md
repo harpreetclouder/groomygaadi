@@ -46,8 +46,9 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 - `apps/web` S2-06 Booking Journey & My Bookings UI: `/book` (`BookingFlow`: service/vehicle/address → serviceability check → live IST slot picker → 10-min hold with GST breakdown → confirm), `/account/bookings` (`BookingsManager`: list + idempotent cancel), added `Bookings` to account nav, enabled `Book this service` CTA on `/services/[slug]`.
 - `services/api/internal/dispatch` + `httpapi/ops_mechanic_dispatch.go` (S2-04): `GET /v1/ops/bookings`, `POST /v1/ops/bookings/{booking_id}/assign` (STAFF audience, 10-min acceptance window, GiST overlap protection `23P01` → 409, `Idempotency-Key`), `GET /v1/mechanic/jobs`, `POST /v1/mechanic/jobs/{assignment_id}/accept` (transitions booking stage to `MECHANIC_ASSIGNED`, `Idempotency-Key`), `POST /v1/mechanic/jobs/{assignment_id}/reject` (`Idempotency-Key`).
 - `services/api/internal/notifications` + `httpapi/me_notifications.go` (S2-05): deduplicated `Dispatch` (writes `notifications` + `notification_deliveries` `IN_APP`), hooked into booking confirm (`BOOKING_CONFIRMED`) and cancel (`BOOKING_CANCELLED`), `GET /v1/me/notifications`, `GET /v1/me/consents`, `PUT /v1/me/consents` (append-only DPDP consent ledger).
-**Verified:** `make test` green (`go vet` + PostGIS integration tests including `TestNotificationsOnBookingAndConsentsLedger`), `pnpm --filter @groomygaadi/web typecheck` and `next build` green.
-**Next:** S2-07 Ops bookings/dispatch board UI, or merge Sprint 2 into `main` and begin Sprint 3 (Mechanic operations & live tracking).
+- `apps/ops` (S2-07): `components/dispatch-board.tsx` + `app/page.tsx` — live Bookings & Dispatch Board wired to `GET /v1/ops/bookings` and `POST /v1/ops/bookings/{booking_id}/assign` with `Idempotency-Key` and staff-session handling.
+**Verified:** `make test` green (`go vet` + all PostGIS integration tests), `pnpm --filter @groomygaadi/web typecheck` + `build` green, `pnpm --filter @groomygaadi/ops typecheck` + `build` green.
+**Next:** S2-08 concurrency tests, or merge `sprint-2/booking` into `main` and begin Sprint 3 (Mechanic operations & live tracking).
 
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)
 **Done:**

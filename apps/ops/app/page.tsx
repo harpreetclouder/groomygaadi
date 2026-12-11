@@ -1,9 +1,11 @@
+import { DispatchBoard } from "../components/dispatch-board";
+
 const OPS_MODULES = [
   {
-    id: "bookings",
+    id: "bookings-module",
     name: "Bookings board",
     sprint: "Sprint 2",
-    status: "Scheduled",
+    status: "Live",
     description:
       "Live booking intake queue, slot verification, customer contact lookup, and cancellation handling.",
   },
@@ -11,9 +13,9 @@ const OPS_MODULES = [
     id: "dispatch",
     name: "Dispatch",
     sprint: "Sprint 2",
-    status: "Scheduled",
+    status: "Live",
     description:
-      "Mechanic assignment by zone and skill, shift capacity tracking, and doorstep ETA monitoring.",
+      "Mechanic assignment by zone and skill, GiST overlap protection, and 10-minute acceptance windows.",
   },
   {
     id: "workshop",
@@ -27,7 +29,7 @@ const OPS_MODULES = [
     id: "zones",
     name: "Serviceability zones",
     sprint: "Sprint 2",
-    status: "Scheduled",
+    status: "Live",
     description:
       "Pin-code coverage rules, slot capacity windows, and city-level service availability controls.",
   },
@@ -39,21 +41,23 @@ export default function OpsHome() {
       <section className="rounded-sm border border-line bg-surface p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line-subtle pb-3">
           <div>
-            <p className="type-label text-fg-accent">Control Console · Pre-Launch Shell</p>
+            <p className="type-label text-fg-accent">Control Console · Sprint 2 Live</p>
             <h1 className="mt-1 font-display type-title-l text-fg">
               Operations &amp; Workshop Control
             </h1>
           </div>
           <span className="rounded-xs border border-line bg-surface-sunken px-2 py-0.5 type-label text-fg-secondary">
-            Sprints 2 &amp; 4
+            S2-07 Dispatch Connected
           </span>
         </div>
         <p className="mt-3 max-w-3xl type-body-s text-fg-secondary">
-          Compact instrument shell for operations coordinators and workshop leads. Core bookings,
-          dispatch, and serviceability tools open in Sprint 2; workshop intake and job card
-          workflows follow in Sprint 4. No live operational data is connected yet.
+          Compact instrument console for operations coordinators and workshop leads. Live bookings
+          and mechanic dispatch are connected to the Sprint 2 API; workshop intake and job card
+          workflows follow in Sprint 4.
         </p>
       </section>
+
+      <DispatchBoard />
 
       <section aria-label="Operational modules" className="grid gap-3 md:grid-cols-2">
         {OPS_MODULES.map((mod) => (
@@ -72,7 +76,9 @@ export default function OpsHome() {
               <p className="type-body-s text-fg-secondary">{mod.description}</p>
             </div>
             <div className="border-t border-line-subtle pt-2.5 type-label text-fg-tertiary">
-              Module inactive — awaiting {mod.sprint} backend APIs
+              {mod.status === "Live"
+                ? "Connected to Sprint 2 API"
+                : `Module inactive — awaiting ${mod.sprint} backend APIs`}
             </div>
           </article>
         ))}
