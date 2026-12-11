@@ -53,8 +53,9 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 ### 2026-12-12 — Sprint 3 (`sprint-3/mechanic-ops`) · S3-01, S3-02 & S3-03 Mechanic Ops
 - `services/api/internal/mechanics` + `httpapi/mechanic_ops.go` + `dispatch.GetMechanicJob` (S3-01/S3-02): `GET /v1/mechanic/me`, `PUT /v1/mechanic/me/availability`, `GET /v1/mechanic/jobs/{assignment_id}` (IDOR-safe), `GET /v1/ops/mechanics`, `POST /v1/ops/mechanics`, `POST /v1/ops/mechanics/{mechanic_id}/verify`.
 - `apps/mechanic` (S3-03): `components/mechanic-console.tsx` + `app/page.tsx` — high-contrast 48px+ touch target Field Console wired to `/v1/mechanic/me`, `/v1/mechanic/me/availability`, and `/v1/mechanic/jobs` (Accept/Reject with `Idempotency-Key`).
-**Verified:** `make test` green (`go vet` + PostGIS integration tests), `pnpm --filter @groomygaadi/mechanic typecheck` + `build` green.
-**Next:** Ops mechanic roster UI in `apps/ops`, or merge `sprint-3/mechanic-ops` into `main` and proceed to Sprint 4.
+- `apps/ops` (S3-04): `components/mechanic-roster.tsx` wired into `app/page.tsx` — live partner roster (`GET /v1/ops/mechanics`) with one-click verification (`POST /v1/ops/mechanics/{id}/verify`).
+**Verified:** `make test` green (`go vet` + PostGIS integration tests), `pnpm --filter @groomygaadi/mechanic typecheck` + `build` green, `pnpm --filter @groomygaadi/ops typecheck` + `build` green. Sprint 3 merged into `main`.
+**Next:** Sprint 4 — Workshop intake, job cards, estimates, and payments.
 
 ## 2026-12-10 · Complete Design System Redesign (CALIBRATED + OrderBlock)
 **Done:**

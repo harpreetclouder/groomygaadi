@@ -1,4 +1,5 @@
 import { DispatchBoard } from "../components/dispatch-board";
+import { MechanicRoster } from "../components/mechanic-roster";
 
 const OPS_MODULES = [
   {
@@ -58,6 +59,8 @@ export default function OpsHome() {
       </section>
 
       <DispatchBoard />
+
+      <MechanicRoster />
 
       <section aria-label="Operational modules" className="grid gap-3 md:grid-cols-2">
         {OPS_MODULES.map((mod) => (
