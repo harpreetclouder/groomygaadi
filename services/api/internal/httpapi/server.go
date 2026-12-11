@@ -20,6 +20,7 @@ import (
 	"github.com/groomygaadi/api/internal/dispatch"
 	"github.com/groomygaadi/api/internal/gen/api"
 	"github.com/groomygaadi/api/internal/identity"
+	"github.com/groomygaadi/api/internal/notifications"
 	"github.com/groomygaadi/api/internal/platform/httpmw"
 	"github.com/groomygaadi/api/internal/platform/idempotency"
 	"github.com/groomygaadi/api/internal/platform/problem"
@@ -42,6 +43,7 @@ type Deps struct {
 	Slots          *slots.Service
 	Bookings       *bookings.Service
 	Dispatch       *dispatch.Service
+	Notifications  *notifications.Service
 	Idempotency    *idempotency.Store
 	CookieSecure   bool
 }

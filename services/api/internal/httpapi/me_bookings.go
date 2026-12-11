@@ -153,6 +153,9 @@ func (s *Server) MeConfirmBooking(w http.ResponseWriter, r *http.Request, params
 	out := toBooking(b)
 	resType := "booking"
 	_ = s.d.Idempotency.Complete(r.Context(), p.UserID, params.IdempotencyKey, http.StatusCreated, out, &resType, &b.ID)
+	if s.d.Notifications != nil {
+		_ = s.d.Notifications.Dispatch(r.Context(), "booking.confirmed:"+b.ID.String(), p.UserID, &b.ID, "BOOKING_CONFIRMED", map[string]any{"ref": b.Ref})
+	}
 	writeJSON(w, http.StatusCreated, out)
 }
 
@@ -225,5 +228,8 @@ func (s *Server) MeCancelBooking(w http.ResponseWriter, r *http.Request, booking
 	out := toBooking(b)
 	resType := "booking"
 	_ = s.d.Idempotency.Complete(r.Context(), p.UserID, params.IdempotencyKey, http.StatusOK, out, &resType, &b.ID)
+	if s.d.Notifications != nil {
+		_ = s.d.Notifications.Dispatch(r.Context(), "booking.cancelled:"+b.ID.String(), p.UserID, &b.ID, "BOOKING_CANCELLED", map[string]any{"ref": b.Ref})
+	}
 	writeJSON(w, http.StatusOK, out)
 }
