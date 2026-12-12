@@ -8,6 +8,9 @@
   "scripts": {
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
-    "build": "pnpm -r --if-present build"
+    "build": "pnpm -r --if-present build",
+    "harness": "node scripts/harness.mjs --full",
+    "harness:fast": "node scripts/harness.mjs --fast",
+    "harness:e2e": "node scripts/harness.mjs --e2e"
   }
 }

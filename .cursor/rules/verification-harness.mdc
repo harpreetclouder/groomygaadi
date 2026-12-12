@@ -1,0 +1,16 @@
+---
+description: Full-stack verification harness gates for backend and frontend
+alwaysApply: true
+---
+
+# Verification harness
+
+Use the repo harness, not ad-hoc one-off checks.
+
+- `make harness-fast` — Go vet + PostGIS tests + typecheck + UI unit tests
+- `make harness` — fast gates plus production builds of `web`, `mechanic`, and `ops`
+- `make harness-e2e` — live smoke against `:8080` / `:3000` / `:3001` / `:3002` (skips if down; add `--strict` to fail)
+
+New Go HTTP tests should use `services/api/internal/testharness` (`NewEnv`, `NewCustomer`, `NewStaff`, `NewMechanic`).
+
+Do not claim a change is complete until the matching harness mode exits 0.

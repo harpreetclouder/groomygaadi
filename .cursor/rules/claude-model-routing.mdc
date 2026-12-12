@@ -1,0 +1,28 @@
+---
+description: Claude-first model routing and automatic Task model switching
+alwaysApply: true
+---
+
+# Claude model routing
+
+Use Claude models for this repo. Do not launch Task/subagents on Grok, GPT, Gemini, GLM, or other families unless the user explicitly names that model in the current request.
+
+Parent chat model is chosen in Cursor. This rule governs Task/subagent launches and the in-repo router.
+
+## Auto-switch map
+
+Run `node scripts/model-route.mjs --task "<task>"` and use the returned slug:
+
+| Task class | Model |
+|---|---|
+| typo, rename, format, docs nits | `claude-haiku-5-5-thinking-high` |
+| explore, debug, API, UI, tests, harness | `claude-sonnet-5-5-high` |
+| plan, architecture, security, concurrency | `claude-opus-5-5-high` |
+
+If the user named a Claude model, keep it. If a Task call omits `model` or names a non-Claude model, set `model` to the routed Claude slug.
+
+## Guardrails
+
+- One approach per task; do not switch stacks mid-implementation.
+- After code changes, run the verification harness (`make harness-fast` during work, `make harness` before claiming done).
+- Do not commit `.env`, secrets, or generated `next-env.d.ts`.

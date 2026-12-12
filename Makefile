@@ -1,4 +1,4 @@
-.PHONY: db-up db-down db-logs migrate api test test-unit contracts generate
+.PHONY: db-up db-down db-logs migrate api test test-unit harness harness-fast harness-e2e contracts generate
 
 # Local configuration lives in .env (copy from .env.example; never commit it). Loaded by the shell, so inline comments are safe.
 LOAD_ENV = set -a && . ../../.env && set +a
@@ -28,6 +28,15 @@ test:
 
 test-unit:
 	cd services/api && go test ./... -count=1 -short
+
+harness:
+	node scripts/harness.mjs --full
+
+harness-fast:
+	node scripts/harness.mjs --fast
+
+harness-e2e:
+	node scripts/harness.mjs --e2e
 
 # Bundles the split OpenAPI contract into dist/, then regenerates the Go models and chi server interface.
 contracts:
