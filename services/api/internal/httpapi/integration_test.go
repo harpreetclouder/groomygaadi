@@ -31,11 +31,13 @@ import (
 	"github.com/groomygaadi/api/internal/dispatch"
 	"github.com/groomygaadi/api/internal/httpapi"
 	"github.com/groomygaadi/api/internal/identity"
+	"github.com/groomygaadi/api/internal/launch"
 	"github.com/groomygaadi/api/internal/mechanics"
 	"github.com/groomygaadi/api/internal/notifications"
 	"github.com/groomygaadi/api/internal/platform/db"
 	"github.com/groomygaadi/api/internal/platform/idempotency"
 	"github.com/groomygaadi/api/internal/providers/sandbox"
+	"github.com/groomygaadi/api/internal/reviews"
 	"github.com/groomygaadi/api/internal/serviceability"
 	"github.com/groomygaadi/api/internal/slots"
 	"github.com/groomygaadi/api/internal/tracking"
@@ -99,19 +101,22 @@ func setup(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
+	notify := notifications.NewService(pool)
 	handler := httpapi.NewRouter(httpapi.Deps{
-		Pool:         pool,
-		Identity:     identity.NewService(pool, []byte("test-pepper-0123456789abcdef0123456789"), otp),
-		Customers:    customers.NewService(pool),
-		Vehicles:     vehicles.NewService(pool),
+		Pool:           pool,
+		Identity:       identity.NewService(pool, []byte("test-pepper-0123456789abcdef0123456789"), otp),
+		Customers:      customers.NewService(pool),
+		Vehicles:       vehicles.NewService(pool),
 		Addresses:      addresses.NewService(pool),
 		Catalog:        catalog.NewService(pool),
 		Serviceability: serviceability.NewService(pool),
 		Slots:          slots.NewService(pool),
-		Bookings:       bookings.NewService(pool),
+		Bookings:       bookings.NewService(pool, slots.NewService(pool)),
 		Dispatch:       dispatch.NewService(pool),
 		Mechanics:      mechanics.NewService(pool),
-		Notifications:  notifications.NewService(pool),
+		Notifications:  notify,
+		Launch:         launch.NewService(pool, notify),
+		Reviews:        reviews.NewService(pool),
 		Tracking:       tracking.NewService(pool),
 		Idempotency:    idempotency.NewStore(pool),
 		CookieSecure:   false,
@@ -271,7 +276,7 @@ func TestCustomerLoginProfileAndLogout(t *testing.T) {
 	if got := verify.obj(t)["phone_e164"]; got != phone {
 		t.Fatalf("phone = %v", got)
 	}
-	setCookie := verify.header.Get("Set-Cookie")
+	setCookie := strings.Join(verify.header.Values("Set-Cookie"), "\n")
 	for _, want := range []string{"gg_session=", "HttpOnly", "SameSite=Lax", "Path=/"} {
 		if !strings.Contains(setCookie, want) {
 			t.Fatalf("Set-Cookie %q missing %q", setCookie, want)

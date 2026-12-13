@@ -40,9 +40,8 @@ func TestFullLifecycleBookingDispatchAndLiveTracking(t *testing.T) {
 		"location": map[string]any{"lat": 12.9121, "lng": 77.6446},
 	}).MustStatus(t, http.StatusCreated).JSON(t)
 
-	ist := time.FixedZone("IST", 5*3600+30*60)
-	day := time.Now().In(ist).AddDate(0, 0, 2)
-	slotStart := time.Date(day.Year(), day.Month(), day.Day(), 10, 0, 0, 0, ist)
+	day := testharness.BookableDay(0)
+	slotStart := testharness.BookableStart(day, 10, 0)
 
 	hold := customer.Client.PostIdem(t, "/v1/me/booking-holds", "", map[string]any{
 		"vehicle_id":  veh["id"],
@@ -50,7 +49,7 @@ func TestFullLifecycleBookingDispatchAndLiveTracking(t *testing.T) {
 		"zone_id":     testharness.ZoneSouthBLR,
 		"service_ids": []string{testharness.ServiceBasic},
 		"slot_start":  slotStart.Format(time.RFC3339),
-		"slot_end":    slotStart.Add(time.Hour).Format(time.RFC3339),
+		"slot_end":    slotStart.Add(testharness.SlotDuration).Format(time.RFC3339),
 	}).MustStatus(t, http.StatusCreated).JSON(t)
 
 	booking := customer.Client.PostIdem(t, "/v1/me/bookings", "", map[string]any{

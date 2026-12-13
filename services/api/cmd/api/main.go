@@ -19,12 +19,15 @@ import (
 	"github.com/groomygaadi/api/internal/dispatch"
 	"github.com/groomygaadi/api/internal/httpapi"
 	"github.com/groomygaadi/api/internal/identity"
+	"github.com/groomygaadi/api/internal/launch"
 	"github.com/groomygaadi/api/internal/mechanics"
 	"github.com/groomygaadi/api/internal/notifications"
 	"github.com/groomygaadi/api/internal/platform/config"
 	"github.com/groomygaadi/api/internal/platform/db"
 	"github.com/groomygaadi/api/internal/platform/idempotency"
+	"github.com/groomygaadi/api/internal/providers/email"
 	"github.com/groomygaadi/api/internal/providers/sandbox"
+	"github.com/groomygaadi/api/internal/reviews"
 	"github.com/groomygaadi/api/internal/serviceability"
 	"github.com/groomygaadi/api/internal/slots"
 	"github.com/groomygaadi/api/internal/tracking"
@@ -77,20 +80,44 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	identitySvc := identity.NewService(pool, cfg.OTPPepper, otp)
+	if cfg.OTPProvider == "static" {
+		identitySvc.UseStaticOTP(cfg.OTPStaticCode)
+	}
+	mailer, err := email.NewFromConfig(cfg, pool)
+	if err != nil {
+		return err
+	}
+	notify := notifications.NewService(pool)
+	notify.UseMailer(mailer)
+	notify.UseFormInbox(cfg.FormNotifyEmail)
+
+	identitySvc.UseOAuth(identity.OAuthConfig{
+		Env:                cfg.Env,
+		WebOrigin:          cfg.WebOrigin,
+		GoogleClientID:     cfg.GoogleClientID,
+		GoogleClientSecret: cfg.GoogleClientSecret,
+		AppleClientID:      cfg.AppleClientID,
+		AppleTeamID:        cfg.AppleTeamID,
+		AppleKeyID:         cfg.AppleKeyID,
+		ApplePrivateKey:    cfg.ApplePrivateKey,
+	})
 
 	handler := httpapi.NewRouter(httpapi.Deps{
-		Pool:         pool,
-		Identity:     identity.NewService(pool, cfg.OTPPepper, otp),
-		Customers:    customers.NewService(pool),
-		Vehicles:     vehicles.NewService(pool),
+		Pool:           pool,
+		Identity:       identitySvc,
+		Customers:      customers.NewService(pool),
+		Vehicles:       vehicles.NewService(pool),
 		Addresses:      addresses.NewService(pool),
 		Catalog:        catalog.NewService(pool),
 		Serviceability: serviceability.NewService(pool),
 		Slots:          slots.NewService(pool),
-		Bookings:       bookings.NewService(pool),
+		Bookings:       bookings.NewService(pool, slots.NewService(pool)),
 		Dispatch:       dispatch.NewService(pool),
 		Mechanics:      mechanics.NewService(pool),
-		Notifications:  notifications.NewService(pool),
+		Notifications:  notify,
+		Launch:         launch.NewService(pool, notify),
+		Reviews:        reviews.NewService(pool),
 		Tracking:       tracking.NewService(pool),
 		Idempotency:    idempotency.NewStore(pool),
 		CookieSecure:   cfg.CookieSecure,

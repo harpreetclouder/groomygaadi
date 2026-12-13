@@ -9,8 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"net/http"
 	"regexp"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -28,7 +30,9 @@ const (
 	AudienceMechanic = "MECHANIC"
 	AudienceStaff    = "STAFF"
 
-	SessionCookie = "gg_session"
+	SessionCookie      = "gg_session"
+	OAuthStateCookie   = "gg_oauth_state"
+	OAuthPendingCookie = "gg_oauth_pending"
 
 	// ResendCooldownSeconds is returned on every accepted OTP request, whether or not a code was sent,
 	// so the response never reveals whether a number is registered (ADR-011).
@@ -63,7 +67,7 @@ var staffRoles = []string{"DISPATCHER", "WORKSHOP_MANAGER", "SUPPORT_AGENT", "FI
 
 var (
 	phoneRe = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
-	codeRe  = regexp.MustCompile(`^[0-9]{6}$`)
+	codeRe  = regexp.MustCompile(`^[0-9]{5,6}$`)
 )
 
 var (
@@ -74,13 +78,35 @@ var (
 )
 
 type Service struct {
-	pool   *pgxpool.Pool
-	pepper []byte
-	sender providers.OTPSender
+	pool       *pgxpool.Pool
+	pepper     []byte
+	sender     providers.OTPSender
+	oauth      OAuthConfig
+	staticOTP  string
+	httpClient *http.Client
+
+	keysMu         sync.Mutex
+	keys           map[string]cachedJWKS
+	appleSecret    string
+	appleSecretExp time.Time
 }
 
 func NewService(pool *pgxpool.Pool, pepper []byte, sender providers.OTPSender) *Service {
-	return &Service{pool: pool, pepper: pepper, sender: sender}
+	return &Service{
+		pool: pool, pepper: pepper, sender: sender,
+		httpClient: &http.Client{Timeout: 10 * time.Second},
+	}
+}
+
+// UseOAuth enables Google and Apple sign-in. In local and test, a provider with no credentials
+// falls back to a sandbox account. Production never uses that fallback.
+func (s *Service) UseOAuth(cfg OAuthConfig) {
+	s.oauth = cfg
+}
+
+// UseStaticOTP issues the same login code on every request. Local and staging use this until a paid SMS provider is connected. Production never enables it.
+func (s *Service) UseStaticOTP(code string) {
+	s.staticOTP = code
 }
 
 // Principal is the authenticated caller resolved from the session cookie.

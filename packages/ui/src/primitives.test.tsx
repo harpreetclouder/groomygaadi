@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { Button } from "./button";
 import { OtpInput } from "./otp-input";
 import { Notice } from "./notice";
-import { SelectField, TextField } from "./field";
+import { SelectField, TextAreaField, TextField } from "./field";
 import { StatusChip } from "./status-chip";
+import { checkEmail } from "./validate";
 
 describe("Button", () => {
   it("renders its label and applies the primary variant", () => {
@@ -35,7 +36,22 @@ describe("Button", () => {
 describe("TextField", () => {
   it("associates the visible label with the input", () => {
     render(<TextField label="Full name" />);
-    expect(screen.getByLabelText("Full name")).toBeTruthy();
+    const input = screen.getByLabelText("Full name");
+    expect(input).toBeTruthy();
+    expect(input.className).toContain("gg-field");
+  });
+
+  it("waits until blur to flag a bad email, then clears the message once it is fixed", () => {
+    render(<TextField label="Email" check={(value) => checkEmail(value)} />);
+    const input = screen.getByLabelText("Email");
+    fireEvent.change(input, { target: { value: "not-an-email" } });
+    expect(screen.queryByText("Enter a valid email address.")).toBeNull();
+    fireEvent.blur(input);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
+    fireEvent.change(input, { target: { value: "asha@example.in" } });
+    expect(input.getAttribute("aria-invalid")).toBeNull();
+    expect(screen.queryByText("Enter a valid email address.")).toBeNull();
   });
 
   it("marks invalid input and links the error text, hiding the hint", () => {
@@ -61,6 +77,22 @@ describe("SelectField", () => {
     const select = screen.getByLabelText("Fuel") as HTMLSelectElement;
     expect(select.tagName).toBe("SELECT");
     expect(select.options.length).toBe(2);
+  });
+});
+
+describe("TextAreaField", () => {
+  it("flags a comment that is too long once the field is left", () => {
+    render(
+      <TextAreaField
+        label="Review"
+        check={(value) => (value.trim().length > 5 ? "Keep the review within 1000 characters." : undefined)}
+      />,
+    );
+    const input = screen.getByLabelText("Review");
+    fireEvent.change(input, { target: { value: "too long" } });
+    expect(screen.queryByText("Keep the review within 1000 characters.")).toBeNull();
+    fireEvent.blur(input);
+    expect(screen.getByText("Keep the review within 1000 characters.")).toBeTruthy();
   });
 });
 

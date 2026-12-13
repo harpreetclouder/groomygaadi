@@ -3,7 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { components } from "@groomygaadi/contracts/schema";
-import { Button, Notice, TextField } from "@groomygaadi/ui";
+import {
+  Button,
+  Notice,
+  TextField,
+  checkBounded,
+  checkOptionalMax,
+  checkPincode,
+  fieldErrors,
+  focusFirstInvalid,
+} from "@groomygaadi/ui";
 import { browserApi } from "@/lib/api";
 import { asProblem, describeProblem } from "@/lib/problem";
 
@@ -78,20 +87,40 @@ export function AddressForm({ address, onDone, onCancel }: Props) {
 
   const captured = geo.kind === "captured" ? geo : null;
 
-  function validate(): Errors {
-    const next: Errors = {};
-    if (!label.trim()) next.label = "Give this address a short label, such as Home.";
-    if (!line1.trim()) next.line1 = "Enter the flat, building and street.";
-    if (!/^[1-9][0-9]{5}$/.test(pincode.trim())) next.pincode = "Enter the 6-digit pincode.";
-    return next;
+  function clearError(key: FieldKey) {
+    setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
   }
 
-  async function onSubmit(e: FormEvent) {
+  function validate(): Errors {
+    return fieldErrors<FieldKey>({
+      label: checkBounded(label, {
+        required: true,
+        max: 40,
+        empty: "Use 1 to 40 characters, for example Home or Office.",
+        tooLong: "Use 1 to 40 characters, for example Home or Office.",
+      }),
+      line1: checkBounded(line1, {
+        required: true,
+        max: 200,
+        empty: "Enter the house or building and street.",
+        tooLong: "Enter the house or building and street.",
+      }),
+      pincode: checkPincode(pincode),
+      line2: checkOptionalMax(line2, 200, "Use at most 200 characters."),
+      landmark: checkOptionalMax(landmark, 120, "Use at most 120 characters."),
+      access_notes: checkOptionalMax(accessNotes, 500, "Use at most 500 characters."),
+    });
+  }
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const found = validate();
     setErrors(found);
     setNotice(null);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      focusFirstInvalid(e.currentTarget);
+      return;
+    }
     if (!address && !captured) {
       setNotice(CAPTURE_REQUIRED);
       return;
@@ -148,12 +177,12 @@ export function AddressForm({ address, onDone, onCancel }: Props) {
       }
 
       const problem = asProblem(result.error);
-      const fieldErrors: Errors = {};
+      const serverErrors: Errors = {};
       for (const fe of problem.errors ?? []) {
-        fieldErrors[fe.field as FieldKey] = fe.message;
+        serverErrors[fe.field as FieldKey] = fe.message;
       }
-      setErrors(fieldErrors);
-      if (Object.keys(fieldErrors).length === 0) setNotice(describeProblem(problem));
+      setErrors(serverErrors);
+      if (Object.keys(serverErrors).length === 0) setNotice(describeProblem(problem));
       if (problem.code === "VERSION_CONFLICT") router.refresh();
     } catch {
       setNotice("We couldn't reach the server. Check your connection and try again.");
@@ -178,7 +207,18 @@ export function AddressForm({ address, onDone, onCancel }: Props) {
           hint="For example Home or Office."
           maxLength={40}
           value={label}
-          onChange={(e) => setLabel(e.target.value)}
+          onChange={(e) => {
+            setLabel(e.target.value);
+            clearError("label");
+          }}
+          check={(value) =>
+            checkBounded(value, {
+              required: true,
+              max: 40,
+              empty: "Use 1 to 40 characters, for example Home or Office.",
+              tooLong: "Use 1 to 40 characters, for example Home or Office.",
+            })
+          }
           error={errors.label}
         />
         <TextField
@@ -187,7 +227,11 @@ export function AddressForm({ address, onDone, onCancel }: Props) {
           autoComplete="postal-code"
           maxLength={6}
           value={pincode}
-          onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
+          onChange={(e) => {
+            setPincode(e.target.value.replace(/\D/g, "").slice(0, 6));
+            clearError("pincode");
+          }}
+          check={checkPincode}
           error={errors.pincode}
         />
         <div className="lg:col-span-2">
@@ -197,7 +241,18 @@ export function AddressForm({ address, onDone, onCancel }: Props) {
             maxLength={200}
             autoComplete="address-line1"
             value={line1}
-            onChange={(e) => setLine1(e.target.value)}
+            onChange={(e) => {
+              setLine1(e.target.value);
+              clearError("line1");
+            }}
+            check={(value) =>
+              checkBounded(value, {
+                required: true,
+                max: 200,
+                empty: "Enter the house or building and street.",
+                tooLong: "Enter the house or building and street.",
+              })
+            }
             error={errors.line1}
           />
         </div>
@@ -207,7 +262,11 @@ export function AddressForm({ address, onDone, onCancel }: Props) {
           maxLength={200}
           autoComplete="address-line2"
           value={line2}
-          onChange={(e) => setLine2(e.target.value)}
+          onChange={(e) => {
+            setLine2(e.target.value);
+            clearError("line2");
+          }}
+          check={(value) => checkOptionalMax(value, 200, "Use at most 200 characters.")}
           error={errors.line2}
         />
         <TextField
@@ -215,7 +274,11 @@ export function AddressForm({ address, onDone, onCancel }: Props) {
           optional
           maxLength={120}
           value={landmark}
-          onChange={(e) => setLandmark(e.target.value)}
+          onChange={(e) => {
+            setLandmark(e.target.value);
+            clearError("landmark");
+          }}
+          check={(value) => checkOptionalMax(value, 120, "Use at most 120 characters.")}
           error={errors.landmark}
         />
         <div className="lg:col-span-2">
@@ -225,7 +288,11 @@ export function AddressForm({ address, onDone, onCancel }: Props) {
             maxLength={500}
             hint="Gate, parking or society instructions for the mechanic."
             value={accessNotes}
-            onChange={(e) => setAccessNotes(e.target.value)}
+            onChange={(e) => {
+              setAccessNotes(e.target.value);
+              clearError("access_notes");
+            }}
+            check={(value) => checkOptionalMax(value, 500, "Use at most 500 characters.")}
             error={errors.access_notes}
           />
         </div>

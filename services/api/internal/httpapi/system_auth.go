@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -45,12 +46,21 @@ func (s *Server) AuthVerifyOtp(w http.ResponseWriter, r *http.Request) {
 	if body.DeviceLabel != nil {
 		deviceLabel = *body.DeviceLabel
 	}
+	var link *identity.OAuthIdentity
+	if string(body.Audience) == identity.AudienceCustomer {
+		if c, cookieErr := r.Cookie(identity.OAuthPendingCookie); cookieErr == nil {
+			if id, openErr := s.d.Identity.OpenOAuthPending(c.Value, time.Now()); openErr == nil {
+				link = &id
+			}
+		}
+	}
 	login, err := s.d.Identity.VerifyOTP(r.Context(), body.PhoneE164, string(body.Audience), body.Code,
-		deviceLabel, clientIP(r), r.UserAgent())
+		deviceLabel, clientIP(r), r.UserAgent(), link)
 	if err != nil {
 		problem.Write(w, r, err)
 		return
 	}
+	s.clearPendingCookie(w)
 	s.setSessionCookie(w, login.Token, login.ExpiresAt)
 	writeJSON(w, http.StatusOK, toUser(login.User))
 }

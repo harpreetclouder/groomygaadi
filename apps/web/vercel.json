@@ -1,0 +1,4 @@
+{
+  "buildCommand": "pnpm --dir .. --filter @groomygaadi/contracts exec openapi-typescript openapi/openapi.yaml -o dist/schema.d.ts && next build",
+  "installCommand": "pnpm --dir .. install"
+}

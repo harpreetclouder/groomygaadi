@@ -59,16 +59,14 @@ func TestNotificationsOnBookingAndConsentsLedger(t *testing.T) {
 	}).must(t, http.StatusCreated).obj(t)
 	addr := c.post(t, "/v1/me/addresses", addrBody(nil)).must(t, http.StatusCreated).obj(t)
 
-	ist := time.FixedZone("IST", 5*3600+30*60)
-	d := time.Now().In(ist).AddDate(0, 0, 2)
-	slotStart := time.Date(d.Year(), d.Month(), d.Day(), 14, 0, 0, 0, ist)
+	slotStart, _ := bookableSlot(0, 14, 30)
 	hold := postWithIdem(t, c, "/v1/me/booking-holds", uuid.New().String(), map[string]any{
 		"vehicle_id":  veh["id"],
 		"address_id":  addr["id"],
 		"zone_id":     zoneSouthBlr,
 		"service_ids": []string{serviceBasic},
 		"slot_start":  slotStart.Format(time.RFC3339),
-		"slot_end":    slotStart.Add(time.Hour).Format(time.RFC3339),
+		"slot_end":    slotStart.Add(slotDuration).Format(time.RFC3339),
 	}).must(t, http.StatusCreated).obj(t)
 	postWithIdem(t, c, "/v1/me/bookings", uuid.New().String(), map[string]any{
 		"hold_id": hold["id"],

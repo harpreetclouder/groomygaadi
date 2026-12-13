@@ -47,6 +47,9 @@ func (s *Service) RequestOTP(ctx context.Context, phone, audience, ip, userAgent
 	if err != nil {
 		return err
 	}
+	if s.staticOTP != "" {
+		code = s.staticOTP
+	}
 	now := time.Now()
 	expiresAt := now.Add(otpTTL)
 	challengeID := uuid.Must(uuid.NewV7())
@@ -115,7 +118,7 @@ func (s *Service) RequestOTP(ctx context.Context, phone, audience, ip, userAgent
 // VerifyOTP checks the newest live challenge. A wrong code increments attempts and locks the challenge at
 // otpMaxAttempts. Those counter updates must persist even though the request fails, so the failure is returned
 // after the transaction commits.
-func (s *Service) VerifyOTP(ctx context.Context, phone, audience, code, deviceLabel, ip, userAgent string) (*Login, error) {
+func (s *Service) VerifyOTP(ctx context.Context, phone, audience, code, deviceLabel, ip, userAgent string, link *OAuthIdentity) (*Login, error) {
 	if !phoneRe.MatchString(phone) {
 		return nil, problem.Validation(problem.Field("body.phone_e164", "Use the international format, for example +919876543210."))
 	}
@@ -123,7 +126,7 @@ func (s *Service) VerifyOTP(ctx context.Context, phone, audience, code, deviceLa
 		return nil, problem.Validation(problem.Field("body.audience", "Audience must be CUSTOMER, MECHANIC or STAFF."))
 	}
 	if !codeRe.MatchString(code) {
-		return nil, problem.Validation(problem.Field("body.code", "Enter the 6-digit code."))
+		return nil, problem.Validation(problem.Field("body.code", "Enter the sign-in code."))
 	}
 	if err := s.spend(ctx, limitPhoneVerify, phone); err != nil {
 		return nil, err
@@ -219,6 +222,11 @@ func (s *Service) VerifyOTP(ctx context.Context, phone, audience, code, deviceLa
 				return err
 			}
 			if _, err := customers.Ensure(ctx, tx, uid); err != nil {
+				return err
+			}
+		}
+		if link != nil && audience == AudienceCustomer {
+			if err := attachOAuth(ctx, tx, uid, *link, now); err != nil {
 				return err
 			}
 		}

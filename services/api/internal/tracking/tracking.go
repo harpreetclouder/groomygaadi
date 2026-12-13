@@ -369,3 +369,88 @@ func (s *Service) GetCustomerTracking(ctx context.Context, customerUserID, booki
 	}
 	return view, nil
 }
+
+type CompleteResult struct {
+	AssignmentID   uuid.UUID `json:"assignment_id"`
+	BookingID      uuid.UUID `json:"booking_id"`
+	BookingRef     string    `json:"booking_ref"`
+	CustomerUserID uuid.UUID `json:"-"`
+	Stage          string    `json:"stage"`
+	Status         string    `json:"status"`
+}
+
+// Complete marks an accepted visit as SERVICE_COMPLETED. Payment, when live, moves the booking onward.
+func (s *Service) Complete(ctx context.Context, mechanicUserID, assignmentID uuid.UUID) (CompleteResult, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return CompleteResult{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	var (
+		mechID         uuid.UUID
+		bookingID      uuid.UUID
+		bookingRef     string
+		stage          string
+		bookingStatus  string
+		assignStatus   string
+		customerUserID uuid.UUID
+	)
+	err = tx.QueryRow(ctx, `
+		SELECT a.mechanic_id, b.id, b.ref, b.stage, b.status, a.status, c.user_id
+		FROM assignments a
+		JOIN mechanics m ON m.id = a.mechanic_id
+		JOIN bookings b ON b.id = a.booking_id
+		JOIN customers c ON c.id = b.customer_id
+		WHERE a.id = $1 AND m.user_id = $2
+		FOR UPDATE OF a, b
+	`, assignmentID, mechanicUserID).Scan(&mechID, &bookingID, &bookingRef, &stage, &bookingStatus, &assignStatus, &customerUserID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return CompleteResult{}, problem.NotFound("Assignment not found.")
+	}
+	if err != nil {
+		return CompleteResult{}, err
+	}
+	if assignStatus != "ACCEPTED" {
+		return CompleteResult{}, problem.Conflict(problem.CodeVersionConflict, "Accept the job before completing the visit.")
+	}
+	if bookingStatus == "CANCELLED" {
+		return CompleteResult{}, problem.Conflict(problem.CodeVersionConflict, "This booking was cancelled.")
+	}
+	if stage == "SERVICE_COMPLETED" || stage == "PAYMENT_PENDING" || stage == "PAYMENT_COMPLETED" || stage == "VEHICLE_DELIVERED" {
+		return CompleteResult{
+			AssignmentID: assignmentID, BookingID: bookingID, BookingRef: bookingRef,
+			CustomerUserID: customerUserID, Stage: stage, Status: assignStatus,
+		}, tx.Commit(ctx)
+	}
+
+	if _, err := tx.Exec(ctx, `
+		UPDATE bookings SET stage = 'SERVICE_COMPLETED', updated_at = now(), version = version + 1 WHERE id = $1
+	`, bookingID); err != nil {
+		return CompleteResult{}, err
+	}
+	if evID, err := uuid.NewV7(); err == nil {
+		_, _ = tx.Exec(ctx, `
+			INSERT INTO booking_stage_history (id, booking_id, from_stage, to_stage, actor_id, actor_role, note)
+			VALUES ($1, $2, $3, 'SERVICE_COMPLETED', $4, 'MECHANIC', 'Mechanic marked the doorstep visit complete')
+		`, evID, bookingID, stage, mechanicUserID)
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE assignments SET status = 'COMPLETED', completed_at = now(), location_sharing = false, updated_at = now(), version = version + 1
+		WHERE id = $1
+	`, assignmentID); err != nil {
+		return CompleteResult{}, err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE mechanics SET availability = 'AVAILABLE', last_seen_at = now(), updated_at = now() WHERE id = $1
+	`, mechID); err != nil {
+		return CompleteResult{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return CompleteResult{}, err
+	}
+	return CompleteResult{
+		AssignmentID: assignmentID, BookingID: bookingID, BookingRef: bookingRef,
+		CustomerUserID: customerUserID, Stage: "SERVICE_COMPLETED", Status: "COMPLETED",
+	}, nil
+}

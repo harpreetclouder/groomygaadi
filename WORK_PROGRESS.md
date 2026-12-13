@@ -1,5 +1,129 @@
 # GroomyGaadi — Work Progress
 
+## 2026-12-14 · Responsive customer calendar
+**Done:**
+- Shared `SlotCalendar` on the homepage launch form and signed-in `/book` now holds at phone, tablet, landscape, and desktop widths.
+- Month Previous/Next stay on one row. Day cells use the 48 px mobile control height. Weekdays shorten to one letter below 480 px. Arrival windows stack in one column on phones and two columns from 480 px so the 90-minute time labels stay on one line, including the two-column homepage form.
+- Launch form and `/book` calendar cards use tighter padding on small screens.
+**Verified:** homepage `#launch` and `/book` at 320, 390, 768, 844×390, 1024, and 1280, light and dark. No page-level horizontal overflow. Day, month, and slot taps still select the window. `make harness-fast` and `make harness` both exit 0.
+**Not committed.**
+
+## 2026-12-14 · Form checks for email, phone, and the other inputs
+**Done:**
+- Shared checkers in `@groomygaadi/ui` match the API: email, Indian mobile, pincode, name, registration, year, odometer, launch coupon, sign-in code, and mechanic id.
+- Fields check on blur and on submit. A wrong value is not flagged while it is first being typed. Once an error is showing, correcting the value clears it.
+- Wired through sign-in, profile, launch booking, address, vehicle, booking notes and coupon, reviews, mechanic and staff sign-in, and ops assignment.
+**Verified:** live `/login` rejects `12345` and clears the message for `9845012345`. Homepage email rejects `not-an-email` and accepts `asha@example.in`. `make harness-fast` and `make harness` both exit 0.
+**Not committed.**
+
+## 2026-12-14 · Customer launch form calendar, slots, and emails
+**Done:**
+- The homepage booking form now shows the January 2027 calendar and remaining 90-minute windows while the customer fills name, email, mobile, and service.
+- Submitting the form stores the chosen window, hides it from the public slot list, and keeps the ₹200 coupon.
+- Each submit emails the form to `hs125689@gmail.com` and a confirmation to the customer email from the form.
+- `packages/ui/src/field.tsx` is a client module so the customer layout can render the updated fields.
+**Verified:** local homepage form booked Tue 5 Jan 2027, 1:00–2:30 PM IST. That window then disappeared from the form and `/api/v1/public/slots`. Sandbox mailbox recorded both emails. `make harness-fast` and `make harness` both exit 0.
+**Needs:** authenticated SMTP before Gmail receives the inbox copy or the customer confirmation. Local sends are recorded in the sandbox outbox. The public Vercel site still serves the previous form until it is redeployed with this API.
+**Not committed.**
+
+## 2026-12-14 · Frontends on Vercel, linked to Cloud Run
+**Done:**
+- Mechanic and ops browser calls use the same-origin `/api` proxy. Each app’s `API_ORIGIN` is the Cloud Run API.
+- Production: https://groomygaadi-web.vercel.app, https://groomygaadi-mechanic.vercel.app, https://groomygaadi-ops.vercel.app. Team `groomygaadi`.
+- Cloud Run `APP_ORIGINS` includes those three sites plus localhost.
+**Verified:** all three homepages return 200. Customer `/api/v1/public/categories` returns catalogue JSON. OTP request from the customer origin returns 202. Live homepage shows the API service list.
+**Not committed.** Sign-in on these public URLs still accepts the static code `12345`.
+
+## 2026-12-14 · Customer app overlay issues
+**Done:**
+- The two customer overlay issues were a stale Next.js process on `:3000`. Server HTML still had the old text wordmark while the client rendered the AMG logo. That hydration mismatch made React re-render the root on the client and raise the theme `<script>` warning.
+- Restarted `@groomygaadi/web`. Current SSR serves `gg-wordmark` and the AMG files. No layout change was required.
+**Verified:** clean Chrome on `/`, `/login`, and signed-in `/book` has no Next.js issues badge. Dark theme still shows the dark AMG logo. Guest homepage still 401s `/api/v1/me/reviewable-bookings` (handled) and 404s `/favicon.ico`.
+**Not committed.** Hard-refresh an already-open customer tab so it drops the old overlay.
+
+## 2026-12-14 · Staging API on Cloud Run
+**Done:**
+- Project `groomygaadi` bills to open account `gmg billing account 1`.
+- Cloud SQL Postgres 17: instance `groomygaadi-db`, database `groomygaadi`, asia-south1, zonal `db-f1-micro`. No authorized networks. Cloud Run uses the SQL connector. Migrations ran, including PostGIS.
+- Image `asia-south1-docker.pkg.dev/groomygaadi/groomygaadi/api:staging` from `services/api/Dockerfile`.
+- Service `groomygaadi-api` is staging with `OTP_PROVIDER=static`. Secrets hold the database URL and OTP pepper.
+**Verified:** `GET /readyz` and `GET /v1/public/categories` on `https://groomygaadi-api-691861290956.asia-south1.run.app` returned 200. Google’s edge does not forward `/healthz`.
+**Not committed.** Browser origins are still localhost only. The database bills while the instance is running.
+
+## 2026-12-14 · Static sign-in code until paid SMS
+**Done:**
+- Real SMS is still blocked: no MSG91/DLT account, auth key, or paid SMS credits are configured. Local and staging now use `OTP_PROVIDER=static` with code `12345` for customer, mechanic, and staff sign-in.
+- Production still refuses sandbox and static OTP. Tests keep random 6-digit sandbox codes.
+- Ops booking times now format IST with a fixed clock so the dispatch board no longer hydrates against locale-specific date strings.
+**Verified:** live API accepts `12345` for customer, mechanic, and staff and rejects a wrong code. Browser: customer `/login` with `98450 12345` → `/account`; mechanic `+919811199902` and staff `+919811199901` both signed in with `12345`. `make harness-fast` and `make harness` both exit 0.
+**Needs:** MSG91 auth key, DLT sender/templates, and prepaid SMS before real phone codes. Keep this static code off any public production URL.
+**Not committed.** `.env` stays local.
+
+## 2026-12-13 · Launch calendar, 90-minute blocked windows
+**Done:**
+- Customer `/book` is an IST month calendar from 5 January 2027. Days before launch stay disabled. Open windows are 10:00–11:30, 11:30–13:00, 13:00–14:30, 14:30–16:00, 16:00–17:30, 17:30–19:00, 19:00–20:30.
+- Confirming a booking occupies that window. The public slot list then shows only remaining `AVAILABLE` times. Holds and confirms share the same capacity lock.
+- Confirm auto-offers the first verified mechanic with a free window. The mechanic console lists those jobs under Blocked windows. The ops dispatch board groups confirmed bookings on a blocked calendar and reads quoted totals from `price_breakdown.total_paise`.
+- Migration `00006_launch_slot_calendar.sql` sets South Bangalore to 10:00–21:00 IST, 90-minute slots, capacity 1.
+**Verified:** live 5 January list hides 10:00 and 11:30 after GG-A695D2 and GG-44A9AB; 20 December returns no slots. `/book` desktop and 390 px. Mechanic blocked windows GG-A695D2 and GG-44A9AB. Ops calendar shows both launch bookings and quoted ₹ amounts. `make harness-fast` and `make harness` both exit 0.
+**Not committed.**
+
+## 2026-12-13 · Launch reviews, ₹200 coupon, form inbox
+**Done:**
+- Homepage reviews stay empty until a completed, paid booking submits unedited feedback. Eligible customers can write a review from the same section. Launch date copy is 5 January 2027.
+- Launch booking form issues one flat ₹200 coupon per phone and email. Booking hold preview applies that code.
+- Booking and coupon mail is sent immediately. Form fills go to `FORM_NOTIFY_EMAIL` (default `hs125689@gmail.com`) and keep the original address in the body.
+**Needs:** authenticated SMTP (`SMTP_*`) before Gmail accepts live delivery. Sandbox outbox records local sends.
+**Not committed.**
+
+## 2026-12-13 · Typewriter cadence, pause caret, filled inputs
+**Done:**
+- Homepage typewriter is slower, with jitter and extra pauses on spaces and punctuation.
+- Scrolling a line out of view freezes the unfinished pass and keeps a blinking caret. Returning resumes the same pass.
+- Customer inputs, selects, notes, and OTP cells use the OrderBlock fill pattern: soft rest fill, transparent rest border, 12 px radius, hover fill shift, focus lift and soft ring. Colours stay paper, graphite, and marigold.
+**Verified:** live OrderBlock checkout fill measured at 48 px, 12 px radius, transparent border. Homepage pause/resume caret, login light and dark, OTP cells, booking selects, notes textarea, and address fields. Landmark edit was cancelled and not saved. `make harness-fast` and `make harness` both exit 0.
+**Not committed.**
+
+## 2026-12-13 · Visit photos and booking confirmation
+**Done:**
+- Wired the six new visit photos and the live confirmed-booking screen into the current homepage design.
+- Hero step 01 shows the My bookings confirmed screen. Steps 02–07 use arrive, brake inspect, estimate approval, doorstep oil, flatbed pickup, and key handover.
+- Action rail, Doorstep Visit, Live Arrival, matching service pages, and the post-confirm screen on `/book` use the same set.
+- Desktop hero stage stays the containing block (`lg:relative`) so the cylinder no longer spills over the headline.
+**Verified:** browser at 390, 768, 1280, 1440, light and dark. Confirm booking stays on `/book` with ref, slot, total, and the seven next-step photos. No page overflow. `make harness-fast` and `make harness` both exit 0.
+**Not committed.** Photos remain 819 px interim files.
+
+## 2026-12-13 · Mobile and tablet visit deck
+**Done:**
+- Desktop hero keeps the cylindrical lifecycle carousel from `lg`.
+- Below `lg`, the visit is a sticky auto-advancing card deck: HUD index, filling step bars, stacked cards, marigold scan wipe, swipe, and hold-to-pause.
+- Short landscape keeps the caption on screen. Inactive cards hide their captions so the next step does not ghost through.
+**Verified:** browser QA at 320, 390, 768, 844×390, 1024, and 1440, light and dark. Desktop cylinder still on the right. No page-level horizontal overflow. `make harness-fast` and `make harness` both exit 0.
+**Not committed.**
+
+## 2026-12-12 · Customer Google and Apple sign-in
+**Done:** Sign-in shows Continue with Google and Continue with Apple above the mobile form. Both set the same `gg_session` cookie. Local/test with no OAuth credentials signs in a sandbox customer. With credentials, the real provider runs, and a new account still adds a mobile number. Production never uses the sandbox.
+**Verified:** `make harness-fast` exit 0, including sandbox Google/Apple login.
+**Needs:** `GOOGLE_OAUTH_*` and `APPLE_OAUTH_*` before live provider login. Redirect URIs: `{WEB_ORIGIN}/api/v1/auth/oauth/google/callback` and `.../apple/callback`.
+
+## 2026-12-12 · Homepage carousel + responsive pass
+**Done:**
+- Hero lifecycle cylinder resized so neighboring cards peek without covering the front caption.
+- Active card caption stays fully readable on phone, tablet, landscape, and desktop.
+- Header stays on one row: fluid wordmark, nowrap desktop nav.
+- Homepage hero stacks below `lg` and keeps the two-column layout from `lg`.
+- Plan: `docs/HOMEPAGE_CAROUSEL_RESPONSIVE_PLAN.md`. No carousel library added.
+**Verified:** browser QA at 320, 390, 768, 844×390, 1024, 1280, 1440, light and dark. Caption text readable. No page-level horizontal overflow. `make harness-fast` and `make harness` both exit 0.
+**Not committed.**
+
+## 2026-12-12 · Homepage typewriter (sitewide, once, keep current load)
+**Done:**
+- Public homepage copy uses lazy `LazyRevealText` after idle. SSR/first paint still shows the full strings.
+- Hero types immediately. Below-fold copy waits for first intersection, then types once.
+- Leaving the viewport mid-pass does not pause or restart; returning does not replay.
+**Verified:** live homepage typewriter (hero, how body continuing while scrolled away, no replay on return). Light/dark/390px QA. `make harness-fast` and `make harness` both exit 0.
+**Not committed.**
+
 ## 2026-12-09 · Sprint 0 (in progress)
 **Findings:** workspace was empty (no code, no git, no domain/deploy config). Tooling: Node 26, pnpm 10, Docker 28,
 Go (installed via Homebrew), Rust, Python 3.15.
@@ -98,6 +222,11 @@ idempotency middleware; general API rate limit; admin account-creation endpoint;
 **Done:** vehicle and address forms go to two columns only at `lg` (1024 px), not `sm`. At 768 px the Transmission select text was clipped (fields about 197 px wide), and the address pairs were squeezed. The address wrappers that span the full row also moved to `lg:col-span-2`; the grid switches only at `lg`, so the spans need the same breakpoint. Verified in Chromium: 768 px stacks both forms with no overflow and no clipping; 1280 px keeps two columns.
 **Imagery (2026-12-10):** two provided batches, all 1024 px (spec master minimum 3200 px). Decisions: regenerate at ≥3200 px before wiring; hero plate and house sign blurred locally (interim preview, `/tmp/hero_blur_v1.jpg`); engine slot = Engine Oil Check Under Open Hood. Clean 1024 px candidates: Morning Mechanic's Street Walk (mechanic-arrival), Engine Oil Check Under Open Hood (engine-bay-check), Cinematic Towing Strap Close-Up (pickup-flatbed), Modern Auto Workshop with Lifted Hatchback (workshop-bay). Still missing at spec quality: hero (hires), inspection-tyre-tread (4:5), delivery-key-handover (4:5). Collages kept in assets. Nothing placed or wired yet.
 **Blockers:** none. Postgres runs in Docker and the API is up on 8080.
+
+## 2026-12-12 · Header logo
+**Done:** Customer site header uses the GrooMyGaadi AMG logo from `GrooMyGaadi-Logo/`. Light and dark transparent WebP files (PNG stills when reduced motion is on) are in `apps/web/public/brand/`. The wordmark is 232×48 and shrinks on a 390px screen. It follows the existing light/dark theme.
+**Verified:** `make harness-fast` (4 passed). Browser: light and dark header, services page, logo returns home, 390px with no overflow.
+**Not done:** Mechanic and ops headers still use text titles. Gigi mascot is unused.
 
 ## 2026-12-09 · Sprint 1 (web shell and addresses, milestone report)
 **Done:**

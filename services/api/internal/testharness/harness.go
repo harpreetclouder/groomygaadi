@@ -30,11 +30,13 @@ import (
 	"github.com/groomygaadi/api/internal/dispatch"
 	"github.com/groomygaadi/api/internal/httpapi"
 	"github.com/groomygaadi/api/internal/identity"
+	"github.com/groomygaadi/api/internal/launch"
 	"github.com/groomygaadi/api/internal/mechanics"
 	"github.com/groomygaadi/api/internal/notifications"
 	"github.com/groomygaadi/api/internal/platform/db"
 	"github.com/groomygaadi/api/internal/platform/idempotency"
 	"github.com/groomygaadi/api/internal/providers/sandbox"
+	"github.com/groomygaadi/api/internal/reviews"
 	"github.com/groomygaadi/api/internal/serviceability"
 	"github.com/groomygaadi/api/internal/slots"
 	"github.com/groomygaadi/api/internal/tracking"
@@ -58,10 +60,11 @@ var AllowedOrigins = []string{CustomerOrigin, MechanicOrigin, OpsOrigin}
 
 // Env holds an isolated migrated PostGIS database and a running httptest.Server.
 type Env struct {
-	BaseURL string
-	Pool    *pgxpool.Pool
-	DBName  string
-	Server  *httptest.Server
+	BaseURL  string
+	Pool     *pgxpool.Pool
+	DBName   string
+	Server   *httptest.Server
+	Identity *identity.Service
 }
 
 // NewEnv provisions a fresh PostGIS database, runs all goose migrations, starts the full
@@ -113,20 +116,26 @@ func NewEnv(t *testing.T) *Env {
 	if err != nil {
 		t.Fatalf("sandbox otp sender: %v", err)
 	}
+	identitySvc := identity.NewService(pool, []byte("test-pepper-0123456789abcdef0123456789"), otp)
+	identitySvc.UseOAuth(identity.OAuthConfig{Env: "test", WebOrigin: CustomerOrigin})
+	notify := notifications.NewService(pool)
+	notify.UseFormInbox("hs125689@gmail.com")
 
 	handler := httpapi.NewRouter(httpapi.Deps{
 		Pool:           pool,
-		Identity:       identity.NewService(pool, []byte("test-pepper-0123456789abcdef0123456789"), otp),
+		Identity:       identitySvc,
 		Customers:      customers.NewService(pool),
 		Vehicles:       vehicles.NewService(pool),
 		Addresses:      addresses.NewService(pool),
 		Catalog:        catalog.NewService(pool),
 		Serviceability: serviceability.NewService(pool),
 		Slots:          slots.NewService(pool),
-		Bookings:       bookings.NewService(pool),
+		Bookings:       bookings.NewService(pool, slots.NewService(pool)),
 		Dispatch:       dispatch.NewService(pool),
 		Mechanics:      mechanics.NewService(pool),
-		Notifications:  notifications.NewService(pool),
+		Notifications:  notify,
+		Launch:         launch.NewService(pool, notify),
+		Reviews:        reviews.NewService(pool),
 		Tracking:       tracking.NewService(pool),
 		Idempotency:    idempotency.NewStore(pool),
 		CookieSecure:   false,
@@ -136,10 +145,11 @@ func NewEnv(t *testing.T) *Env {
 	t.Cleanup(srv.Close)
 
 	return &Env{
-		BaseURL: srv.URL,
-		Pool:    pool,
-		DBName:  name,
-		Server:  srv,
+		BaseURL:  srv.URL,
+		Pool:     pool,
+		DBName:   name,
+		Server:   srv,
+		Identity: identitySvc,
 	}
 }
 

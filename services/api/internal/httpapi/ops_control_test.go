@@ -52,16 +52,14 @@ func TestOpsControlDashboardZonesAuditAndBookingTimeline(t *testing.T) {
 	}).must(t, http.StatusCreated).obj(t)
 	addr := c1.post(t, "/v1/me/addresses", addrBody(nil)).must(t, http.StatusCreated).obj(t)
 
-	ist := time.FixedZone("IST", 5*3600+30*60)
-	d := time.Now().In(ist).AddDate(0, 0, 3)
-	slotStart := time.Date(d.Year(), d.Month(), d.Day(), 15, 0, 0, 0, ist)
+	slotStart, _ := bookableSlot(1, 16, 0)
 	hold := postWithIdem(t, c1, "/v1/me/booking-holds", uuid.New().String(), map[string]any{
 		"vehicle_id":  veh["id"],
 		"address_id":  addr["id"],
 		"zone_id":     zoneSouthBlr,
 		"service_ids": []string{serviceBasic},
 		"slot_start":  slotStart.Format(time.RFC3339),
-		"slot_end":    slotStart.Add(time.Hour).Format(time.RFC3339),
+		"slot_end":    slotStart.Add(slotDuration).Format(time.RFC3339),
 	}).must(t, http.StatusCreated).obj(t)
 	booking := postWithIdem(t, c1, "/v1/me/bookings", uuid.New().String(), map[string]any{
 		"hold_id": hold["id"],

@@ -19,19 +19,19 @@ export function SiteHeader() {
 
   const linkClass = (href: string) => {
     const active = href !== "/" && !href.startsWith("/#") && pathname?.startsWith(href);
-    return `type-body-s font-semibold rounded-xs underline-offset-4 transition-colors focus-visible:focus-ring ${
+    return `type-body-s whitespace-nowrap font-semibold rounded-xs underline-offset-4 transition-colors focus-visible:focus-ring ${
       active ? "text-fg-accent underline" : "text-fg hover:text-fg-accent hover:underline"
     }`;
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-header w-full max-w-content items-center justify-between gap-4 px-margin">
-        <Link href="/" className="rounded-xs focus-visible:focus-ring" aria-label="GroomyGaadi home">
-          <Wordmark className="text-[1.125rem]" />
+    <header className="sticky top-0 z-30 border-b border-line/80 bg-canvas/80 backdrop-blur-md">
+      <div className="mx-auto flex h-header w-full max-w-[88rem] items-center justify-between gap-4 px-margin">
+        <Link href="/" className="w-[min(232px,46vw)] min-w-0 shrink rounded-xs focus-visible:focus-ring" aria-label="GroomyGaadi home">
+          <Wordmark />
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-4 whitespace-nowrap lg:flex xl:gap-6">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href} className={linkClass(item.href)}>
               {item.label}

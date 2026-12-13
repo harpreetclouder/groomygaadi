@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/groomygaadi/api/internal/platform/problem"
+	"github.com/groomygaadi/api/internal/slots"
 )
 
 const holdTTL = 10 * time.Minute
@@ -62,11 +63,12 @@ type CreateHoldInput struct {
 }
 
 type Service struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	slots *slots.Service
 }
 
-func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{pool: pool}
+func NewService(pool *pgxpool.Pool, slotSvc *slots.Service) *Service {
+	return &Service{pool: pool, slots: slotSvc}
 }
 
 func (s *Service) customerIDByUser(ctx context.Context, userID uuid.UUID) (uuid.UUID, error) {
@@ -84,6 +86,11 @@ func (s *Service) CreateHold(ctx context.Context, userID uuid.UUID, in CreateHol
 	}
 	if len(in.ServiceIDs) == 0 {
 		return Hold{}, problem.Validation(problem.Field("service_ids", "Select at least one service."))
+	}
+	if s.slots != nil {
+		if err := s.slots.ValidateWindow(ctx, in.ZoneID, in.SlotStart, in.SlotEnd); err != nil {
+			return Hold{}, err
+		}
 	}
 
 	cid, err := s.customerIDByUser(ctx, userID)
@@ -302,7 +309,117 @@ func newRef() string {
 	return "GG-" + strings.ToUpper(hex.EncodeToString(b))
 }
 
-func (s *Service) Confirm(ctx context.Context, userID, holdID uuid.UUID, problemDesc *string) (Booking, error) {
+func applyDiscount(b PriceBreakdown, discount int64) PriceBreakdown {
+	gross := b.SubtotalPaise + b.TravelChargePaise
+	if discount < 0 {
+		discount = 0
+	}
+	if discount > gross {
+		discount = gross
+	}
+	taxable := gross - discount
+	cgst := (taxable * 9) / 100
+	sgst := (taxable * 9) / 100
+	b.DiscountPaise = discount
+	b.CgstPaise = cgst
+	b.SgstPaise = sgst
+	b.TotalPaise = taxable + cgst + sgst
+	if b.Currency == "" {
+		b.Currency = "INR"
+	}
+	return b
+}
+
+func (s *Service) loadActiveHold(ctx context.Context, tx pgx.Tx, customerID, holdID uuid.UUID) (vehicleID, zoneID uuid.UUID, slotStart, slotEnd time.Time, priceRaw, addrRaw []byte, err error) {
+	var status string
+	var expiresAt time.Time
+	err = tx.QueryRow(ctx, `
+		SELECT vehicle_id, zone_id, status, slot_start, slot_end, price_snapshot, address_snapshot, expires_at
+		FROM booking_holds
+		WHERE id = $1 AND customer_id = $2
+		FOR UPDATE
+	`, holdID, customerID).Scan(&vehicleID, &zoneID, &status, &slotStart, &slotEnd, &priceRaw, &addrRaw, &expiresAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, uuid.Nil, time.Time{}, time.Time{}, nil, nil, problem.NotFound("Booking hold not found.")
+	}
+	if err != nil {
+		return uuid.Nil, uuid.Nil, time.Time{}, time.Time{}, nil, nil, err
+	}
+	if status != "ACTIVE" || time.Now().UTC().After(expiresAt) {
+		return uuid.Nil, uuid.Nil, time.Time{}, time.Time{}, nil, nil, problem.Conflict(problem.CodeVersionConflict, "Booking hold has expired or was already used.")
+	}
+	return vehicleID, zoneID, slotStart, slotEnd, priceRaw, addrRaw, nil
+}
+
+func (s *Service) couponForCustomer(ctx context.Context, tx pgx.Tx, userID uuid.UUID, code string, lock bool) (uuid.UUID, int64, error) {
+	code = strings.ToUpper(strings.TrimSpace(code))
+	if code == "" {
+		return uuid.Nil, 0, nil
+	}
+	q := `
+		SELECT c.id, c.amount_paise, c.status, c.expires_at, c.phone_e164, c.email::text
+		FROM coupons c
+		WHERE c.code = $1
+	`
+	if lock {
+		q += ` FOR UPDATE`
+	}
+	var (
+		id                   uuid.UUID
+		amount               int64
+		status, phone, email string
+		expiresAt            time.Time
+	)
+	err := tx.QueryRow(ctx, q, code).Scan(&id, &amount, &status, &expiresAt, &phone, &email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, 0, problem.Validation(problem.Field("coupon_code", "That coupon code is not valid."))
+	}
+	if err != nil {
+		return uuid.Nil, 0, err
+	}
+	if status != "ISSUED" || time.Now().UTC().After(expiresAt) {
+		return uuid.Nil, 0, problem.Validation(problem.Field("coupon_code", "That coupon is no longer available."))
+	}
+	var userPhone string
+	var userEmail *string
+	if err := tx.QueryRow(ctx, `SELECT phone_e164, email::text FROM users WHERE id = $1`, userID).Scan(&userPhone, &userEmail); err != nil {
+		return uuid.Nil, 0, err
+	}
+	emailMatch := userEmail != nil && strings.EqualFold(*userEmail, email)
+	if userPhone != phone && !emailMatch {
+		return uuid.Nil, 0, problem.Validation(problem.Field("coupon_code", "This coupon belongs to the mobile number or email used on the launch form."))
+	}
+	return id, amount, nil
+}
+
+// PreviewCoupon returns the hold price with a launch coupon applied. It does not redeem the coupon.
+func (s *Service) PreviewCoupon(ctx context.Context, userID, holdID uuid.UUID, code string) (PriceBreakdown, error) {
+	cid, err := s.customerIDByUser(ctx, userID)
+	if err != nil {
+		return PriceBreakdown{}, err
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return PriceBreakdown{}, err
+	}
+	defer tx.Rollback(ctx)
+	_, _, _, _, priceRaw, _, err := s.loadActiveHold(ctx, tx, cid, holdID)
+	if err != nil {
+		return PriceBreakdown{}, err
+	}
+	var breakdown PriceBreakdown
+	_ = json.Unmarshal(priceRaw, &breakdown)
+	if strings.TrimSpace(code) == "" {
+		return breakdown, tx.Commit(ctx)
+	}
+	_, amount, err := s.couponForCustomer(ctx, tx, userID, code, false)
+	if err != nil {
+		return PriceBreakdown{}, err
+	}
+	return applyDiscount(breakdown, amount), tx.Commit(ctx)
+}
+
+func (s *Service) Confirm(ctx context.Context, userID, holdID uuid.UUID, problemDesc *string, couponCode *string) (Booking, error) {
 	cid, err := s.customerIDByUser(ctx, userID)
 	if err != nil {
 		return Booking{}, err
@@ -313,26 +430,9 @@ func (s *Service) Confirm(ctx context.Context, userID, holdID uuid.UUID, problem
 	}
 	defer tx.Rollback(ctx)
 
-	var (
-		vehicleID, zoneID uuid.UUID
-		status            string
-		slotStart, slotEnd, expiresAt time.Time
-		priceRaw, addrRaw []byte
-	)
-	err = tx.QueryRow(ctx, `
-		SELECT vehicle_id, zone_id, status, slot_start, slot_end, price_snapshot, address_snapshot, expires_at
-		FROM booking_holds
-		WHERE id = $1 AND customer_id = $2
-		FOR UPDATE
-	`, holdID, cid).Scan(&vehicleID, &zoneID, &status, &slotStart, &slotEnd, &priceRaw, &addrRaw, &expiresAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Booking{}, problem.NotFound("Booking hold not found.")
-	}
+	vehicleID, zoneID, slotStart, slotEnd, priceRaw, addrRaw, err := s.loadActiveHold(ctx, tx, cid, holdID)
 	if err != nil {
 		return Booking{}, err
-	}
-	if status != "ACTIVE" || time.Now().UTC().After(expiresAt) {
-		return Booking{}, problem.Conflict(problem.CodeVersionConflict, "Booking hold has expired or was already used.")
 	}
 
 	var addrSnap struct {
@@ -343,6 +443,20 @@ func (s *Service) Confirm(ctx context.Context, userID, holdID uuid.UUID, problem
 
 	var breakdown PriceBreakdown
 	_ = json.Unmarshal(priceRaw, &breakdown)
+
+	var couponID uuid.UUID
+	if couponCode != nil && strings.TrimSpace(*couponCode) != "" {
+		id, amount, err := s.couponForCustomer(ctx, tx, userID, *couponCode, true)
+		if err != nil {
+			return Booking{}, err
+		}
+		couponID = id
+		breakdown = applyDiscount(breakdown, amount)
+		priceRaw, err = json.Marshal(breakdown)
+		if err != nil {
+			return Booking{}, err
+		}
+	}
 
 	bookingID, err := uuid.NewV7()
 	if err != nil {
@@ -358,6 +472,14 @@ func (s *Service) Confirm(ctx context.Context, userID, holdID uuid.UUID, problem
 		VALUES ($1, $2, $3, $4, $5, $6, 'CONFIRMED', 'DOORSTEP', 'BOOKING_CONFIRMED', $7, $8, $9::jsonb, ST_SetSRID(ST_MakePoint($10, $11), 4326)::geography, $12::jsonb, $13)
 	`, bookingID, ref, holdID, cid, vehicleID, zoneID, slotStart, slotEnd, addrRaw, addrSnap.Lng, addrSnap.Lat, priceRaw, problemDesc); err != nil {
 		return Booking{}, err
+	}
+	if couponID != uuid.Nil {
+		if _, err := tx.Exec(ctx, `
+			UPDATE coupons SET status = 'REDEEMED', redeemed_booking_id = $2, redeemed_at = now()
+			WHERE id = $1 AND status = 'ISSUED'
+		`, couponID, bookingID); err != nil {
+			return Booking{}, err
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {

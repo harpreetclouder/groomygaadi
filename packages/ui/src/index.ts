@@ -1,8 +1,26 @@
 export { cn } from "./cn";
+export {
+  checkBounded,
+  checkCoupon,
+  checkEmail,
+  checkIndianMobile,
+  checkName,
+  checkOdometer,
+  checkOptionalMax,
+  checkOtp,
+  checkPincode,
+  checkRegistration,
+  checkUuid,
+  checkYear,
+  fieldErrors,
+  focusFirstInvalid,
+  indianMobileE164,
+} from "./validate";
+export type { Check } from "./validate";
 export { Button } from "./button";
 export type { ButtonProps, ButtonSize, ButtonVariant } from "./button";
-export { SelectField, TextField } from "./field";
-export type { SelectFieldProps, TextFieldProps } from "./field";
+export { SelectField, TextAreaField, TextField, fieldControlClass, fieldSelectClass, fieldTextareaClass } from "./field";
+export type { SelectFieldProps, TextAreaFieldProps, TextFieldProps } from "./field";
 export { OtpInput } from "./otp-input";
 export type { OtpInputProps } from "./otp-input";
 export { Notice } from "./notice";

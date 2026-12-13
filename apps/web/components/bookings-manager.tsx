@@ -107,7 +107,11 @@ export function BookingsManager() {
                 <span className="type-readout-s numeric font-semibold">
                   Estimated total: {formatPaise(b.price_breakdown.total_paise)}
                 </span>
-                {b.status === "CONFIRMED" ? (
+                {b.status === "CONFIRMED" && (b.stage === "PAYMENT_COMPLETED" || b.stage === "VEHICLE_DELIVERED") ? (
+                  <Link href="/#reviews" className="type-body-s font-semibold text-fg-accent underline underline-offset-4">
+                    Give a review
+                  </Link>
+                ) : b.status === "CONFIRMED" ? (
                   <Button variant="secondary" size="m" disabled={busyId === b.id} onClick={() => handleCancel(b.id)}>
                     {busyId === b.id ? "Cancelling…" : "Cancel booking"}
                   </Button>

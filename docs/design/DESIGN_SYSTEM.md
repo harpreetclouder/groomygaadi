@@ -947,7 +947,7 @@ DISPATCH BOARD
 
 ## 13. Imagery brief: interim AI-generated images (B12, replace with commissioned photography)
 Target directory: `apps/web/public/brand/`. Masters are JPG at ≥ 3200 px on the long edge, served via `next/image` (AVIF/WebP).
-**Status (2026-12-09):** interim files in `apps/web/public/brand/` are 1024 px, below the 3200 px master minimum. Wired as interim: `hero-doorstep-service.jpg` in the homepage band; `engine-bay-check.jpg` on `oil-filter-change`; `inspection-tyre-tread.jpg` on `wheel-alignment-balancing` (the only Wheels and tyres service). Hires masters are still outstanding; `delivery-key-handover.jpg` is not yet generated.
+**Status (2026-12-13):** visit photos in `apps/web/public/brand/` are 819×1024 interim files, below the 3200 px master minimum. Wired: `booking-confirmed-app.png` as hero step 01; `visit-arrive.jpg`, `visit-inspect-brakes.jpg`, `visit-approve-estimate.jpg`, `visit-doorstep-oil.jpg`, `visit-bay-pickup.jpg`, and `visit-handover-keys.jpg` on the hero, action rail, and matching service pages. Hires masters are still outstanding.
 Shared art direction (append to every prompt): *"Documentary photograph, photorealistic, natural light, muted low-saturation colour grade with warm off-white highlights and deep graphite shadows, at most one small marigold-orange accent, shot on a full-frame camera. No text, no logos, no brand badges on vehicles, no readable number plates, no watermarks."*
 Shared negative prompt: *"CGI, 3D render, illustration, HDR, oversaturated, lens flare, neon, purple or blue colour cast, gradient background, smiling at camera, thumbs up, handshake, visible logos or badges, readable licence plate, text, watermark, distorted hands, extra fingers, cluttered background, crowd."*
 

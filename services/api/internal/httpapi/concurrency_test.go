@@ -22,13 +22,9 @@ func TestConcurrentSlotHoldRespectsCapacityAndReleaseRestoresIt(t *testing.T) {
 	}).must(t, http.StatusCreated).obj(t)
 	addr := c.post(t, "/v1/me/addresses", addrBody(nil)).must(t, http.StatusCreated).obj(t)
 
-	// Pick a future slot 5 days out (zone_slot_rules weekday capacity = 4).
-	ist := time.FixedZone("IST", 5*3600+30*60)
-	d := time.Now().In(ist).AddDate(0, 0, 5)
-	slotStart := time.Date(d.Year(), d.Month(), d.Day(), 10, 0, 0, 0, ist)
-	slotEnd := slotStart.Add(time.Hour)
+	slotStart, slotEnd := bookableSlot(3, 10, 0)
 
-	const capacity = 4
+	const capacity = 1
 	const racers = 7
 	var wg sync.WaitGroup
 	results := make(chan resp, racers)

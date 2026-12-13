@@ -3,7 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { components } from "@groomygaadi/contracts/schema";
-import { Button, Notice, SelectField, TextField } from "@groomygaadi/ui";
+import {
+  Button,
+  Notice,
+  SelectField,
+  TextField,
+  checkOdometer,
+  checkOptionalMax,
+  checkRegistration,
+  checkYear,
+  fieldErrors,
+  focusFirstInvalid,
+} from "@groomygaadi/ui";
 import { browserApi } from "@/lib/api";
 import { FUEL_LABEL, FUEL_TYPES, TRANSMISSIONS, TRANSMISSION_LABEL, type FuelType, type Transmission } from "@/lib/labels";
 import { asProblem, describeProblem } from "@/lib/problem";
@@ -41,29 +52,33 @@ export function VehicleForm({ vehicle, onDone, onCancel }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  function validate(): Errors {
-    const next: Errors = {};
-    const reg = registration.trim();
-    if (reg.length < 4 || reg.length > 20) next.registration_number = "Enter the registration number as on the plate (4 to 20 characters).";
-    if (!fuel) next.fuel_type = "Choose the fuel type.";
-    if (!transmission) next.transmission = "Choose the transmission.";
-    if (!editing && !car.modelId) next.model_id = "Choose the make and model.";
-    if (year && !(Number.isInteger(Number(year)) && Number(year) >= 1980 && Number(year) <= 2100)) {
-      next.manufacture_year = "Enter a year between 1980 and 2100.";
-    }
-    if (odometer && !(Number.isInteger(Number(odometer)) && Number(odometer) >= 0 && Number(odometer) <= 2000000)) {
-      next.odometer_km = "Enter kilometres between 0 and 2,000,000.";
-    }
-    return next;
+  function clearError(key: FieldKey) {
+    setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
   }
 
-  async function onSubmit(e: FormEvent) {
+  function validate(): Errors {
+    return fieldErrors<FieldKey>({
+      registration_number: checkRegistration(registration),
+      fuel_type: fuel ? undefined : "Choose the fuel type.",
+      transmission: transmission ? undefined : "Choose the transmission.",
+      model_id: !editing && !car.modelId ? "Choose the make and model." : undefined,
+      manufacture_year: checkYear(year),
+      odometer_km: checkOdometer(odometer),
+      colour: checkOptionalMax(colour, 40, "Use at most 40 characters."),
+      nickname: checkOptionalMax(nickname, 60, "Use at most 60 characters."),
+      variant: checkOptionalMax(variant, 80, "Use at most 80 characters."),
+    });
+  }
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const found = validate();
     setErrors(found);
     setNotice(null);
-    // validate() reports every problem above; these guards also narrow the types for the request body.
-    if (Object.keys(found).length > 0 || !fuel || !transmission) return;
+    if (Object.keys(found).length > 0 || !fuel || !transmission) {
+      focusFirstInvalid(e.currentTarget);
+      return;
+    }
 
     const optional = {
       variant: variant.trim() || null,
@@ -102,12 +117,12 @@ export function VehicleForm({ vehicle, onDone, onCancel }: Props) {
         return;
       }
       const problem = asProblem(result.error);
-      const fieldErrors: Errors = {};
+      const serverErrors: Errors = {};
       for (const fe of problem.errors ?? []) {
-        fieldErrors[fe.field as FieldKey] = fe.message;
+        serverErrors[fe.field as FieldKey] = fe.message;
       }
-      setErrors(fieldErrors);
-      if (Object.keys(fieldErrors).length === 0) setNotice(describeProblem(problem));
+      setErrors(serverErrors);
+      if (Object.keys(serverErrors).length === 0) setNotice(describeProblem(problem));
       // A stale version means the list is out of date, so refresh the data behind the form.
       if (problem.code === "VERSION_CONFLICT") router.refresh();
     } catch {
@@ -144,7 +159,11 @@ export function VehicleForm({ vehicle, onDone, onCancel }: Props) {
           placeholder="KA 05 MN 1234"
           hint="As printed on the number plate."
           value={registration}
-          onChange={(e) => setRegistration(e.target.value)}
+          onChange={(e) => {
+            setRegistration(e.target.value);
+            clearError("registration_number");
+          }}
+          check={checkRegistration}
           error={errors.registration_number}
         />
         <TextField
@@ -152,13 +171,21 @@ export function VehicleForm({ vehicle, onDone, onCancel }: Props) {
           optional
           maxLength={60}
           value={nickname}
-          onChange={(e) => setNickname(e.target.value)}
+          onChange={(e) => {
+            setNickname(e.target.value);
+            clearError("nickname");
+          }}
+          check={(value) => checkOptionalMax(value, 60, "Use at most 60 characters.")}
           error={errors.nickname}
         />
         <SelectField
           label="Fuel type"
           value={fuel}
-          onChange={(e) => setFuel(e.target.value as FuelType | "")}
+          onChange={(e) => {
+            setFuel(e.target.value as FuelType | "");
+            clearError("fuel_type");
+          }}
+          check={(value) => (value ? undefined : "Choose the fuel type.")}
           error={errors.fuel_type}
         >
           <option value="">Choose fuel type</option>
@@ -171,7 +198,11 @@ export function VehicleForm({ vehicle, onDone, onCancel }: Props) {
         <SelectField
           label="Transmission"
           value={transmission}
-          onChange={(e) => setTransmission(e.target.value as Transmission | "")}
+          onChange={(e) => {
+            setTransmission(e.target.value as Transmission | "");
+            clearError("transmission");
+          }}
+          check={(value) => (value ? undefined : "Choose the transmission.")}
           error={errors.transmission}
         >
           <option value="">Choose transmission</option>
@@ -187,7 +218,11 @@ export function VehicleForm({ vehicle, onDone, onCancel }: Props) {
           inputMode="numeric"
           maxLength={4}
           value={year}
-          onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))}
+          onChange={(e) => {
+            setYear(e.target.value.replace(/\D/g, "").slice(0, 4));
+            clearError("manufacture_year");
+          }}
+          check={checkYear}
           error={errors.manufacture_year}
         />
         <TextField
@@ -196,7 +231,11 @@ export function VehicleForm({ vehicle, onDone, onCancel }: Props) {
           inputMode="numeric"
           maxLength={7}
           value={odometer}
-          onChange={(e) => setOdometer(e.target.value.replace(/\D/g, ""))}
+          onChange={(e) => {
+            setOdometer(e.target.value.replace(/\D/g, "").slice(0, 7));
+            clearError("odometer_km");
+          }}
+          check={checkOdometer}
           error={errors.odometer_km}
         />
         <TextField
@@ -204,7 +243,11 @@ export function VehicleForm({ vehicle, onDone, onCancel }: Props) {
           optional
           maxLength={40}
           value={colour}
-          onChange={(e) => setColour(e.target.value)}
+          onChange={(e) => {
+            setColour(e.target.value);
+            clearError("colour");
+          }}
+          check={(value) => checkOptionalMax(value, 40, "Use at most 40 characters.")}
           error={errors.colour}
         />
         <TextField
@@ -212,7 +255,11 @@ export function VehicleForm({ vehicle, onDone, onCancel }: Props) {
           optional
           maxLength={80}
           value={variant}
-          onChange={(e) => setVariant(e.target.value)}
+          onChange={(e) => {
+            setVariant(e.target.value);
+            clearError("variant");
+          }}
+          check={(value) => checkOptionalMax(value, 80, "Use at most 80 characters.")}
           error={errors.variant}
         />
       </div>

@@ -1,4 +1,6 @@
-import { useId } from "react";
+"use client";
+
+import { useId, useState } from "react";
 import { cn } from "./cn";
 
 export interface OtpInputProps {
@@ -36,13 +38,14 @@ export function OtpInput({
   const cells = Array.from({ length }, (_, i) => value[i] ?? "");
   const activeIndex = Math.min(value.length, length - 1);
   const describedBy = [hint && !error ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ");
+  const [focused, setFocused] = useState(autoFocus);
 
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="type-body-s font-semibold text-fg">
         {label}
       </label>
-      <div className="relative w-max rounded-xs focus-within:focus-ring">
+      <div className="relative w-max">
         <input
           id={id}
           type="text"
@@ -55,6 +58,8 @@ export function OtpInput({
           autoFocus={autoFocus}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onChange={(e) => {
             const digits = e.target.value.replace(/\D/g, "").slice(0, length);
             onChange(digits);
@@ -63,19 +68,23 @@ export function OtpInput({
           className="absolute inset-0 h-full w-full cursor-text opacity-0 disabled:cursor-not-allowed"
         />
         <div aria-hidden="true" className="pointer-events-none flex gap-2">
-          {cells.map((digit, i) => (
-            <span
-              key={i}
-              className={cn(
-                "type-readout-m flex h-14 w-12 items-center justify-center border bg-surface text-fg",
-                error ? "border-2 border-critical" : digit ? "border-line-emphasis" : "border-line-strong",
-                !disabled && i === activeIndex && !error && "border-b-2 border-b-accent",
-                disabled && "bg-surface-sunken text-fg-disabled",
-              )}
-            >
-              {digit}
-            </span>
-          ))}
+          {cells.map((digit, i) => {
+            const active = focused && !disabled && i === activeIndex && !error;
+            return (
+              <span
+                key={i}
+                className={cn(
+                  "type-readout-m gg-otp-cell",
+                  digit && "is-full",
+                  active && "is-active",
+                  error && "is-error",
+                  disabled && "bg-surface-sunken text-fg-disabled",
+                )}
+              >
+                {digit || (active ? <span className="gg-otp-caret" /> : null)}
+              </span>
+            );
+          })}
         </div>
       </div>
       {hint && !error ? (

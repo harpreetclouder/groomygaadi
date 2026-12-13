@@ -24,10 +24,7 @@ func TestDispatchAssignOverlapAndMechanicAccept(t *testing.T) {
 	}).must(t, http.StatusCreated).obj(t)
 	addr := cust.post(t, "/v1/me/addresses", addrBody(nil)).must(t, http.StatusCreated).obj(t)
 
-	ist := time.FixedZone("IST", 5*3600+30*60)
-	d := time.Now().In(ist).AddDate(0, 0, 2)
-	slotStart := time.Date(d.Year(), d.Month(), d.Day(), 11, 0, 0, 0, ist)
-	slotEnd := slotStart.Add(time.Hour)
+	slotStart, slotEnd := bookableSlot(0, 11, 30)
 
 	hold := postWithIdem(t, cust, "/v1/me/booking-holds", uuid.New().String(), map[string]any{
 		"vehicle_id":  veh["id"],

@@ -48,11 +48,7 @@ func TestBookingHoldConfirmListGetCancelAndIdempotency(t *testing.T) {
 	}).must(t, http.StatusCreated).obj(t)
 	addr := a.post(t, "/v1/me/addresses", addrBody(nil)).must(t, http.StatusCreated).obj(t)
 
-	// Future IST slot (2 days ahead, 10:00–11:00 IST)
-	ist := time.FixedZone("IST", 5*3600+30*60)
-	d := time.Now().In(ist).AddDate(0, 0, 2)
-	slotStart := time.Date(d.Year(), d.Month(), d.Day(), 10, 0, 0, 0, ist)
-	slotEnd := slotStart.Add(time.Hour)
+	slotStart, slotEnd := bookableSlot(0, 10, 0)
 
 	holdReq := map[string]any{
 		"vehicle_id":  veh["id"],

@@ -1,0 +1,10 @@
+docs/
+services/
+*.mov
+*.mp4
+.git/
+node_modules/
+**/.next/
+.env
+.env.*
+!.env.example

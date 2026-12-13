@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@groomygaadi/ui";
+import { Button, checkIndianMobile, checkOtp, indianMobileE164 } from "@groomygaadi/ui";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api";
 
 export function StaffAuth({ onSignedIn }: { onSignedIn?: () => void }) {
   const [phone, setPhone] = useState("+91");
@@ -15,6 +15,13 @@ export function StaffAuth({ onSignedIn }: { onSignedIn?: () => void }) {
 
   async function requestOtp(e: React.FormEvent) {
     e.preventDefault();
+    const phoneMessage = checkIndianMobile(phone);
+    if (phoneMessage) {
+      setError(phoneMessage);
+      return;
+    }
+    const e164 = indianMobileE164(phone);
+    if (!e164) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -23,12 +30,12 @@ export function StaffAuth({ onSignedIn }: { onSignedIn?: () => void }) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone_e164: phone.trim(), audience: "STAFF" }),
+        body: JSON.stringify({ phone_e164: e164, audience: "STAFF" }),
       });
       const body = (await res.json().catch(() => null)) as { detail?: string } | null;
       if (!res.ok) throw new Error(body?.detail ?? `OTP request failed (${res.status})`);
       setStep("code");
-      setNotice("OTP sent (check sandbox outbox in dev).");
+      setNotice("Enter 12345 to sign in. Paid SMS is not connected yet.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to request OTP.");
     } finally {
@@ -38,6 +45,16 @@ export function StaffAuth({ onSignedIn }: { onSignedIn?: () => void }) {
 
   async function verifyOtp(e: React.FormEvent) {
     e.preventDefault();
+    const codeMessage = checkOtp(code);
+    if (codeMessage) {
+      setError(codeMessage);
+      return;
+    }
+    const e164 = indianMobileE164(phone);
+    if (!e164) {
+      setError(checkIndianMobile(phone) ?? "Enter a valid 10-digit mobile number.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -45,7 +62,7 @@ export function StaffAuth({ onSignedIn }: { onSignedIn?: () => void }) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone_e164: phone.trim(), code: code.trim(), audience: "STAFF" }),
+        body: JSON.stringify({ phone_e164: e164, code: code.trim(), audience: "STAFF" }),
       });
       const body = (await res.json().catch(() => null)) as { detail?: string } | null;
       if (!res.ok) throw new Error(body?.detail ?? `OTP verify failed (${res.status})`);
@@ -73,9 +90,18 @@ export function StaffAuth({ onSignedIn }: { onSignedIn?: () => void }) {
             <input
               type="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+919800000001"
+              onChange={(e) => {
+                const next = e.target.value;
+                setPhone(next);
+                setError((current) => (current ? (checkIndianMobile(next) ?? null) : current));
+              }}
+              onBlur={(e) => setError(checkIndianMobile(e.currentTarget.value) ?? null)}
+              placeholder="98450 12345"
+              inputMode="tel"
+              autoComplete="tel"
               aria-label="Staff phone number"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "staff-auth-error" : undefined}
               className="w-44 rounded-sm border border-line bg-surface-sunken px-3 py-1.5 font-mono text-xs text-fg"
               required
             />
@@ -88,10 +114,18 @@ export function StaffAuth({ onSignedIn }: { onSignedIn?: () => void }) {
             <input
               type="text"
               inputMode="numeric"
+              autoComplete="one-time-code"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="6-digit OTP"
+              onChange={(e) => {
+                const next = e.target.value.replace(/\D/g, "").slice(0, 6);
+                setCode(next);
+                setError((current) => (current ? (checkOtp(next) ?? null) : current));
+              }}
+              onBlur={(e) => setError(checkOtp(e.currentTarget.value) ?? null)}
+              placeholder="12345"
               aria-label="OTP code"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "staff-auth-error" : undefined}
               className="w-32 rounded-sm border border-line bg-surface-sunken px-3 py-1.5 font-mono text-xs text-fg"
               required
             />
@@ -105,7 +139,11 @@ export function StaffAuth({ onSignedIn }: { onSignedIn?: () => void }) {
         )}
       </div>
       {notice && <p className="mt-2 type-body-s text-fg-secondary">{notice}</p>}
-      {error && <p role="alert" className="mt-2 type-body-s text-danger">{error}</p>}
+      {error && (
+        <p id="staff-auth-error" role="alert" className="mt-2 type-body-s text-danger">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

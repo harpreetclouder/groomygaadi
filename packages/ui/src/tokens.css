@@ -123,6 +123,13 @@
   --gg-color-focus: var(--gg-marigold-700);
   --gg-color-live: var(--gg-marigold-400);
 
+  /* Filled controls — rest fill, hover shift, focus lift. Same interaction as the reference form fields. */
+  --gg-field-fill: var(--gg-paper-100);
+  --gg-field-fill-hover: var(--gg-paper-200);
+  --gg-field-fill-focus: var(--gg-white);
+  --gg-field-border-focus: color-mix(in srgb, var(--gg-marigold-600) 42%, transparent);
+  --gg-field-focus-ring: 0 0 0 3px color-mix(in srgb, var(--gg-marigold-500) 22%, transparent);
+
   /* Feedback */
   --gg-color-critical: var(--gg-red-600);
   --gg-color-critical-hover: var(--gg-red-700);
@@ -390,6 +397,11 @@
   --gg-color-accent-pressed: var(--gg-marigold-600);
   --gg-color-accent-edge: var(--gg-marigold-500);
   --gg-color-focus: var(--gg-marigold-400);
+  --gg-field-fill: var(--gg-graphite-800);
+  --gg-field-fill-hover: var(--gg-graphite-700);
+  --gg-field-fill-focus: var(--gg-graphite-900);
+  --gg-field-border-focus: color-mix(in srgb, var(--gg-marigold-400) 42%, transparent);
+  --gg-field-focus-ring: 0 0 0 3px color-mix(in srgb, var(--gg-marigold-500) 30%, transparent);
   --gg-color-live: var(--gg-marigold-400);
 
   --gg-color-critical: var(--gg-red-600);
@@ -454,6 +466,11 @@
   --gg-color-line-strong: var(--gg-graphite-900);
   --gg-color-line-emphasis: var(--gg-graphite-950);
   --gg-color-focus: var(--gg-graphite-950);
+  --gg-field-fill: var(--gg-white);
+  --gg-field-fill-hover: var(--gg-paper-50);
+  --gg-field-fill-focus: var(--gg-white);
+  --gg-field-border-focus: var(--gg-graphite-950);
+  --gg-field-focus-ring: 0 0 0 3px var(--gg-graphite-950);
 
   --gg-border-control: 2px;
   --gg-focus-width: 3px;

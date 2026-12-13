@@ -102,6 +102,12 @@ func OriginCheck(allowed map[string]struct{}) func(http.Handler) http.Handler {
 				return
 			}
 
+			// Apple Sign In posts the callback from appleid.apple.com. The signed state cookie is the CSRF check.
+			if r.Method == http.MethodPost && r.URL.Path == "/v1/auth/oauth/apple/callback" {
+				next.ServeHTTP(w, r)
+				return
+			}
+
 			switch r.Method {
 			case http.MethodGet, http.MethodHead:
 				next.ServeHTTP(w, r)

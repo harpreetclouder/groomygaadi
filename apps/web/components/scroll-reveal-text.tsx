@@ -3,9 +3,49 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 const OBSERVER_OPTIONS: IntersectionObserverInit = {
-  threshold: 0.2,
-  rootMargin: "0px 0px -10% 0px",
+  threshold: 0.05,
+  rootMargin: "0px 0px -4% 0px",
 };
+
+function nodeIsInView(node: Element): boolean {
+  const rect = node.getBoundingClientRect();
+  const viewH = window.innerHeight || document.documentElement.clientHeight;
+  const viewW = window.innerWidth || document.documentElement.clientWidth;
+  if (rect.width <= 0 || rect.height <= 0) return false;
+  const overlapY = Math.min(rect.bottom, viewH * 0.96) - Math.max(rect.top, 0);
+  const overlapX = Math.min(rect.right, viewW) - Math.max(rect.left, 0);
+  return overlapY >= Math.max(1, Math.min(rect.height * 0.05, 12)) && overlapX > 0;
+}
+
+const visibilityWatchers = new Set<() => void>();
+let visibilityTimer: number | null = null;
+
+function watchVisibility(sync: () => void): () => void {
+  visibilityWatchers.add(sync);
+  if (visibilityTimer == null) {
+    visibilityTimer = window.setInterval(() => {
+      for (const watcher of visibilityWatchers) watcher();
+    }, 120);
+  }
+  return () => {
+    visibilityWatchers.delete(sync);
+    if (visibilityWatchers.size === 0 && visibilityTimer != null) {
+      window.clearInterval(visibilityTimer);
+      visibilityTimer = null;
+    }
+  };
+}
+
+function cadenceMs(mode: ScrollRevealTextProps["mode"], speedMs: number | undefined, token: string): number {
+  const oldBase = mode === "char" ? 24 : mode === "word" ? 36 : 90;
+  const base = mode === "char" ? 58 : mode === "word" ? 128 : 196;
+  const scale = speedMs ? Math.min(1.15, Math.max(0.92, speedMs / oldBase)) : 1;
+  const jitter = 0.78 + Math.random() * 0.48;
+  let ms = base * scale * jitter;
+  if (/^\s+$/.test(token)) ms += 64 + Math.random() * 56;
+  if (/[.!?,;:]$/.test(token.trim())) ms += 170 + Math.random() * 150;
+  return Math.round(ms);
+}
 
 function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
@@ -23,9 +63,15 @@ function useReducedMotion(): boolean {
 
 function useInViewTrigger(
   ref: React.RefObject<Element | null>,
-  { immediate = false, once = false, reducedMotion = false }: { immediate?: boolean; once?: boolean; reducedMotion?: boolean },
+  {
+    immediate = false,
+    once = false,
+    reducedMotion = false,
+    startActive = true,
+  }: { immediate?: boolean; once?: boolean; reducedMotion?: boolean; startActive?: boolean },
 ): boolean {
-  const [active, setActive] = useState(immediate || reducedMotion);
+  // Current load stays visible; intersection then drives the later motion pass.
+  const [active, setActive] = useState(immediate || reducedMotion || startActive);
 
   useEffect(() => {
     if (immediate || reducedMotion) {
@@ -36,19 +82,44 @@ function useInViewTrigger(
     const node = ref.current;
     if (!node) return;
 
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          setActive(true);
-          if (once) observer.unobserve(entry.target);
-        } else if (!once) {
-          setActive(false);
-        }
+    let frame = 0;
+    let stopped = false;
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", schedule);
+      observer.disconnect();
+    };
+    const sync = () => {
+      frame = 0;
+      if (stopped) return;
+      const visible = nodeIsInView(node);
+      if (visible) {
+        setActive(true);
+        if (once) stop();
+      } else if (!once) {
+        setActive(false);
       }
-    }, OBSERVER_OPTIONS);
+    };
+    const schedule = () => {
+      if (stopped || frame) return;
+      frame = requestAnimationFrame(sync);
+    };
 
+    // Layout rect is the source of truth. Some browsers never deliver IntersectionObserver
+    // callbacks when the page uses overflow clipping, which would freeze the typewriter.
+    const observer = new IntersectionObserver(() => schedule(), OBSERVER_OPTIONS);
     observer.observe(node);
-    return () => observer.disconnect();
+    sync();
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
+    window.addEventListener("resize", schedule);
+    const unwatch = watchVisibility(sync);
+    return () => {
+      unwatch();
+      stop();
+    };
   }, [ref, immediate, once, reducedMotion]);
 
   return active;
@@ -70,14 +141,24 @@ export function ScrollRevealText({
   mode,
   speedMs,
   delayMs = 0,
-  cursor = false,
-  once = false,
+  cursor,
+  once = true,
   immediate = false,
   className = "",
 }: ScrollRevealTextProps) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const reducedMotion = useReducedMotion();
-  const active = useInViewTrigger(rootRef, { immediate, once, reducedMotion });
+  // Keep observing after the first pass so leaving the viewport can pause the caret in place.
+  // Observe even for immediate hero lines so scrolling away can pause the pass.
+  const inView = useInViewTrigger(rootRef, { immediate: false, once: false, reducedMotion, startActive: immediate });
+  const startedRef = useRef(false);
+  const pausedRef = useRef(false);
+  void once;
+  const timersRef = useRef<{
+    timer?: ReturnType<typeof setTimeout>;
+    interval?: ReturnType<typeof setInterval>;
+    rafId?: number;
+  }>({});
 
   const tokens = useMemo(() => {
     if (mode === "char") return Array.from(text);
@@ -98,90 +179,109 @@ export function ScrollRevealText({
     };
   }, [text, mode]);
 
-  const [step, setStep] = useState<number>(() => (reducedMotion ? Number.MAX_SAFE_INTEGER : 0));
-  const [done, setDone] = useState<boolean>(reducedMotion);
+  // Keep the current load instance: first paint shows the full string, then the typewriter runs.
+  const [step, setStep] = useState<number>(Number.MAX_SAFE_INTEGER);
+  const [done, setDone] = useState(true);
+  const [armed, setArmed] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
+    setArmed(true);
+  }, []);
+
+  useEffect(() => {
+    const nextPaused = startedRef.current && !done && !reducedMotion && !inView;
+    pausedRef.current = nextPaused;
+    setPaused(nextPaused);
+  }, [done, inView, reducedMotion, step]);
+
+  useEffect(() => {
+    return () => {
+      const timers = timersRef.current;
+      if (timers.timer) clearTimeout(timers.timer);
+      if (timers.interval) clearInterval(timers.interval);
+      if (timers.rafId) cancelAnimationFrame(timers.rafId);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!armed) return;
+
     if (reducedMotion) {
       setStep(Number.MAX_SAFE_INTEGER);
       setDone(true);
       return;
     }
 
-    if (!active) {
-      if (!once) {
-        setStep(0);
-        setDone(false);
-      }
-      return;
-    }
+    // Start once. Leaving the viewport pauses in place; returning resumes the same pass.
+    if (startedRef.current) return;
+    if (!immediate && !inView) return;
 
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let interval: ReturnType<typeof setInterval> | undefined;
-    let rafId: number | undefined;
+    startedRef.current = true;
+    setStep(0);
+    setDone(false);
+
+    const wait = (fn: () => void, ms: number) => {
+      timersRef.current.timer = setTimeout(() => {
+        if (pausedRef.current) {
+          wait(fn, 90);
+          return;
+        }
+        fn();
+      }, ms);
+    };
 
     if (mode === "number") {
       if (!parsedNumber || parsedNumber.target === 0) {
-        timer = setTimeout(() => {
+        wait(() => {
           setStep(0);
           setDone(true);
         }, delayMs);
-        return () => {
-          if (timer) clearTimeout(timer);
-        };
+        return;
       }
 
-      const duration = Math.max(240, speedMs ?? 520);
-      timer = setTimeout(() => {
-        const start = performance.now();
+      const duration = Math.max(860, (speedMs ?? 520) * 1.7);
+      wait(() => {
+        let elapsed = 0;
+        let last = performance.now();
         const tick = (now: number) => {
-          const progress = Math.min(1, (now - start) / duration);
+          if (!pausedRef.current) elapsed += now - last;
+          last = now;
+          const progress = Math.min(1, elapsed / duration);
           const eased = 1 - Math.pow(1 - progress, 3);
           const current = Math.round(eased * parsedNumber.target);
           setStep(current);
           if (progress < 1) {
-            rafId = requestAnimationFrame(tick);
+            timersRef.current.rafId = requestAnimationFrame(tick);
           } else {
             setDone(true);
           }
         };
-        rafId = requestAnimationFrame(tick);
+        timersRef.current.rafId = requestAnimationFrame(tick);
       }, delayMs);
-
-      return () => {
-        if (timer) clearTimeout(timer);
-        if (rafId) cancelAnimationFrame(rafId);
-      };
+      return;
     }
 
     const total = tokens.length;
-    const defaultSpeed = mode === "char" ? 24 : mode === "word" ? 36 : 90;
-    const intervalMs = Math.max(8, speedMs ?? defaultSpeed);
-
-    timer = setTimeout(() => {
-      let current = 0;
-      interval = setInterval(() => {
-        current += 1;
-        setStep(current);
-        if (current >= total) {
-          if (interval) clearInterval(interval);
-          setDone(true);
-        }
-      }, intervalMs);
-    }, delayMs);
-
-    return () => {
-      if (timer) clearTimeout(timer);
-      if (interval) clearInterval(interval);
+    let current = 0;
+    const stepOnce = () => {
+      current += 1;
+      setStep(current);
+      if (current >= total) {
+        setDone(true);
+        return;
+      }
+      wait(stepOnce, cadenceMs(mode, speedMs, tokens[current - 1] ?? ""));
     };
-  }, [active, delayMs, mode, once, parsedNumber, reducedMotion, speedMs, tokens.length]);
+    wait(stepOnce, delayMs);
+  }, [armed, delayMs, immediate, inView, mode, parsedNumber, reducedMotion, speedMs, tokens]);
 
   const renderedVisual = () => {
-    if (reducedMotion) return text;
+    if (!armed || reducedMotion || !startedRef.current) return text;
 
     if (mode === "number") {
       if (!parsedNumber) return text;
-      const value = active ? Math.min(step, parsedNumber.target) : 0;
+      const value = Math.min(step, parsedNumber.target);
       const formatted = String(value).padStart(parsedNumber.digits.length, "0");
       return `${parsedNumber.prefix}${formatted}${parsedNumber.suffix}`;
     }
@@ -205,15 +305,12 @@ export function ScrollRevealText({
     }
 
     const visibleText = tokens.slice(0, step).join("");
+    const showCaret =
+      !done && (mode === "char" || mode === "word") && (cursor !== false || paused);
     return (
       <>
         {visibleText}
-        {cursor && !done ? (
-          <span
-            aria-hidden="true"
-            className="ml-0.5 inline-block h-[0.85em] w-[2px] animate-pulse bg-accent align-middle"
-          />
-        ) : null}
+        {showCaret ? <span aria-hidden="true" className="gg-type-caret" /> : null}
       </>
     );
   };
@@ -249,20 +346,20 @@ export function ImageMaskReveal({
   const visible = useInViewTrigger(ref, { once, reducedMotion });
 
   return (
-    <div
-      ref={ref}
-      className={className}
-      style={
-        reducedMotion
-          ? undefined
-          : {
-              clipPath: visible ? "inset(0 0 0% 0)" : "inset(0 0 100% 0)",
-              transition: `clip-path 780ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms`,
-              willChange: "clip-path",
-            }
-      }
-    >
-      {children}
+    <div ref={ref} className={className}>
+      <div
+        style={
+          reducedMotion
+            ? undefined
+            : {
+                clipPath: visible ? "inset(0 0 0% 0)" : "inset(0 0 100% 0)",
+                transition: `clip-path 780ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms`,
+                willChange: "clip-path",
+              }
+        }
+      >
+        {children}
+      </div>
     </div>
   );
 }

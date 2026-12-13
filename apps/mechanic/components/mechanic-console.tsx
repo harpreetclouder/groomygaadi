@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MechanicAuth } from "./mechanic-auth";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api";
 
 interface MechanicProfile {
   id: string;
@@ -27,11 +27,13 @@ const AVAILABILITY_OPTIONS = ["AVAILABLE", "ON_BREAK", "OFFLINE"] as const;
 function formatSlot(start: string, end: string) {
   const s = new Date(start);
   const e = new Date(end);
-  const date = s.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  const t1 = s.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-  const t2 = e.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  const date = s.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+  const t1 = s.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  const t2 = e.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
   return `${date} · ${t1}–${t2}`;
 }
+
+const BLOCKED_STATUSES = new Set(["RESERVED", "PENDING_ACCEPTANCE", "ACCEPTED"]);
 
 export function MechanicConsole() {
   const [profile, setProfile] = useState<MechanicProfile | null>(null);
@@ -146,6 +148,29 @@ export function MechanicConsole() {
     if (res.ok) {
       const data = (await res.json()) as { distance_m: number; eta_minutes: number };
       setLiveStatus(`Live sharing ON · ${data.distance_m}m away · ETA ~${data.eta_minutes} min`);
+    }
+  }
+
+  async function completeJob(assignmentId: string) {
+    setBusyId(assignmentId);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`${API_BASE}/v1/mechanic/jobs/${assignmentId}/complete`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const body = (await res.json().catch(() => null)) as { detail?: string } | null;
+      if (!res.ok) throw new Error(body?.detail ?? `Could not complete visit (${res.status})`);
+      stopSharing();
+      setNotice("Visit marked complete.");
+      await loadAll();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to complete visit.");
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -288,6 +313,34 @@ export function MechanicConsole() {
         )}
       </section>
 
+      <section id="blocked-windows" aria-label="Blocked arrival windows" className="flex flex-col gap-3">
+        <h2 className="type-title-m font-semibold text-fg">Blocked windows</h2>
+        <p className="type-body-s text-fg-secondary">
+          Confirmed customer slots assigned to you. These times stay blocked on the customer calendar.
+        </p>
+        {jobs.filter((job) => BLOCKED_STATUSES.has(job.status)).length === 0 ? (
+          <div className="rounded-md border-2 border-line-strong bg-surface p-5">
+            <p className="type-body text-fg-secondary">No blocked windows on your calendar yet.</p>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {jobs
+              .filter((job) => BLOCKED_STATUSES.has(job.status))
+              .map((job) => (
+                <li
+                  key={`blocked-${job.id}`}
+                  className="rounded-md border-2 border-line-strong bg-surface px-4 py-3"
+                >
+                  <p className="font-mono type-body-s font-semibold text-fg">{job.booking_ref}</p>
+                  <p className="font-mono type-body-s text-fg-secondary">
+                    {formatSlot(job.reserved_from, job.reserved_to)} IST · {job.status}
+                  </p>
+                </li>
+              ))}
+          </ul>
+        )}
+      </section>
+
       <section id="jobs" aria-label="Assigned jobs" className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h2 className="type-title-m font-semibold text-fg">Assigned Jobs</h2>
@@ -363,6 +416,14 @@ export function MechanicConsole() {
                   className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-line-strong bg-canvas px-4 py-3 type-label font-semibold text-fg"
                 >
                   Simulate BLR GPS
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === job.id}
+                  onClick={() => void completeJob(job.id)}
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-sm border-2 border-line-strong bg-canvas px-4 py-3 type-label font-semibold text-fg"
+                >
+                  {busyId === job.id ? "Completing..." : "Complete visit"}
                 </button>
               </div>
             )}

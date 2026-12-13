@@ -144,6 +144,51 @@ func (s *Service) AssignMechanic(ctx context.Context, bookingID, mechanicID uuid
 	}, nil
 }
 
+// OfferAvailableMechanic sends a confirmed booking to the first verified mechanic
+// who does not already have an overlapping assignment. Ops can still reassign.
+func (s *Service) OfferAvailableMechanic(ctx context.Context, bookingID uuid.UUID) (*Assignment, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id
+		FROM mechanics
+		WHERE verification_status = 'VERIFIED'
+		ORDER BY CASE availability
+			WHEN 'AVAILABLE' THEN 0
+			WHEN 'ON_JOB' THEN 1
+			WHEN 'ON_BREAK' THEN 2
+			ELSE 3
+		END, created_at ASC, id ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var ids []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	for _, mechID := range ids {
+		a, err := s.AssignMechanic(ctx, bookingID, mechID)
+		if err == nil {
+			return &a, nil
+		}
+		var p *problem.Error
+		if errors.As(err, &p) && (p.Code == problem.CodeVersionConflict || p.Code == problem.CodeNotFound) {
+			continue
+		}
+		return nil, err
+	}
+	return nil, nil
+}
+
 func (s *Service) mechanicIDByUser(ctx context.Context, userID uuid.UUID) (uuid.UUID, error) {
 	var mid uuid.UUID
 	err := s.pool.QueryRow(ctx, `SELECT id FROM mechanics WHERE user_id = $1`, userID).Scan(&mid)

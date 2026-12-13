@@ -11,13 +11,49 @@ export const metadata: Metadata = {
   title: "Service details",
 };
 
-// Interim AI imagery (DESIGN_SYSTEM §13), keyed by catalogue slug. 1024 px until hires masters land.
+// Interim visit photos, keyed by catalogue slug. Portrait masters are 819×1024 until hires land.
 type ServicePhoto = { src: string; alt: string; width: number; height: number };
 const SERVICE_PHOTOS: Partial<Record<string, ServicePhoto>> = {
+  "basic-periodic-service": {
+    src: "/brand/visit-doorstep-oil.jpg",
+    alt: "A mechanic pouring engine oil under an open bonnet during doorstep service.",
+    width: 819,
+    height: 1024,
+  },
+  "full-periodic-service": {
+    src: "/brand/visit-doorstep-oil.jpg",
+    alt: "A mechanic pouring engine oil under an open bonnet during a full doorstep service.",
+    width: 819,
+    height: 1024,
+  },
   "oil-filter-change": {
-    src: "/brand/engine-bay-check.jpg",
-    alt: "Top-down view of an open car bonnet during an engine oil check.",
-    width: 1024,
+    src: "/brand/visit-doorstep-oil.jpg",
+    alt: "A mechanic pouring engine oil through a funnel under an open bonnet.",
+    width: 819,
+    height: 1024,
+  },
+  "multipoint-inspection": {
+    src: "/brand/visit-inspect-brakes.jpg",
+    alt: "A mechanic measuring a front brake beside a silver hatchback.",
+    width: 819,
+    height: 1024,
+  },
+  "brake-inspection": {
+    src: "/brand/visit-inspect-brakes.jpg",
+    alt: "A mechanic measuring a front brake pad with a gauge beside a silver hatchback.",
+    width: 819,
+    height: 1024,
+  },
+  "pre-purchase-report": {
+    src: "/brand/visit-inspect-brakes.jpg",
+    alt: "A mechanic inspecting brakes as part of a used-car check.",
+    width: 819,
+    height: 1024,
+  },
+  "major-repair-diagnosis": {
+    src: "/brand/visit-bay-pickup.jpg",
+    alt: "A silver hatchback secured on a flatbed for workshop diagnosis.",
+    width: 819,
     height: 1024,
   },
   "wheel-alignment-balancing": {

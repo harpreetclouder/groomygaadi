@@ -20,11 +20,13 @@ import (
 	"github.com/groomygaadi/api/internal/dispatch"
 	"github.com/groomygaadi/api/internal/gen/api"
 	"github.com/groomygaadi/api/internal/identity"
+	"github.com/groomygaadi/api/internal/launch"
 	"github.com/groomygaadi/api/internal/mechanics"
 	"github.com/groomygaadi/api/internal/notifications"
 	"github.com/groomygaadi/api/internal/platform/httpmw"
 	"github.com/groomygaadi/api/internal/platform/idempotency"
 	"github.com/groomygaadi/api/internal/platform/problem"
+	"github.com/groomygaadi/api/internal/reviews"
 	"github.com/groomygaadi/api/internal/serviceability"
 	"github.com/groomygaadi/api/internal/slots"
 	"github.com/groomygaadi/api/internal/tracking"
@@ -47,6 +49,8 @@ type Deps struct {
 	Dispatch       *dispatch.Service
 	Mechanics      *mechanics.Service
 	Notifications  *notifications.Service
+	Launch         *launch.Service
+	Reviews        *reviews.Service
 	Tracking       *tracking.Service
 	Idempotency    *idempotency.Store
 	CookieSecure   bool
@@ -73,9 +77,18 @@ func NewRouter(d Deps, origins []string, logger *slog.Logger) http.Handler {
 	r.MethodNotAllowed(notFound)
 
 	srv := &Server{d: d}
+	r.Get("/v1/auth/oauth/{provider}/start", srv.OAuthStart)
+	r.Get("/v1/auth/oauth/{provider}/callback", srv.OAuthCallback)
+	r.Post("/v1/auth/oauth/{provider}/callback", srv.OAuthCallback)
 	r.Post("/v1/mechanic/jobs/{assignment_id}/checkin", srv.MechanicCheckInJob)
 	r.Post("/v1/mechanic/jobs/{assignment_id}/location", srv.MechanicPingLocation)
+	r.Post("/v1/mechanic/jobs/{assignment_id}/complete", srv.MechanicCompleteJob)
 	r.Get("/v1/me/bookings/{booking_id}/tracking", srv.MeGetBookingTracking)
+	r.Post("/v1/public/launch-bookings", srv.PublicSubmitLaunchBooking)
+	r.Get("/v1/public/reviews", srv.PublicListReviews)
+	r.Get("/v1/me/reviewable-bookings", srv.MeListReviewableBookings)
+	r.Post("/v1/me/bookings/{booking_id}/feedback", srv.MeSubmitFeedback)
+	r.Post("/v1/me/booking-holds/{hold_id}/coupon-preview", srv.MePreviewHoldCoupon)
 
 	return api.HandlerWithOptions(srv, api.ChiServerOptions{
 		BaseRouter: r,

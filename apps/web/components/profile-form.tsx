@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button, Notice, TextField } from "@groomygaadi/ui";
+import { Button, Notice, TextField, checkEmail, checkName, fieldErrors, focusFirstInvalid } from "@groomygaadi/ui";
 import { browserApi } from "@/lib/api";
 import { asProblem, describeProblem } from "@/lib/problem";
 
@@ -14,14 +14,22 @@ export function ProfileForm({ initial }: Props) {
   const router = useRouter();
   const [fullName, setFullName] = useState(initial.fullName);
   const [email, setEmail] = useState(initial.email);
-  const [fieldErrors, setFieldErrors] = useState<{ fullName?: string; email?: string }>({});
+  const [errors, setErrors] = useState<{ fullName?: string; email?: string }>({});
   const [notice, setNotice] = useState<{ tone: "success" | "critical"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setNotice(null);
-    setFieldErrors({});
+    const next = fieldErrors({
+      fullName: checkName(fullName, false),
+      email: checkEmail(email, false),
+    });
+    setErrors(next);
+    if (Object.keys(next).length > 0) {
+      focusFirstInvalid(e.currentTarget);
+      return;
+    }
     setBusy(true);
     try {
       const { response, error } = await browserApi.PATCH("/v1/me/profile", {
@@ -41,7 +49,7 @@ export function ProfileForm({ initial }: Props) {
         if (fieldError.field === "full_name") next.fullName = fieldError.message;
         if (fieldError.field === "email") next.email = fieldError.message;
       }
-      setFieldErrors(next);
+      setErrors(next);
       if (Object.keys(next).length === 0) setNotice({ tone: "critical", text: describeProblem(problem) });
     } catch {
       setNotice({ tone: "critical", text: "We couldn't reach the server. Check your connection and try again." });
@@ -58,18 +66,28 @@ export function ProfileForm({ initial }: Props) {
         maxLength={120}
         optional
         value={fullName}
-        onChange={(e) => setFullName(e.target.value)}
-        error={fieldErrors.fullName}
+        onChange={(e) => {
+          setFullName(e.target.value);
+          if (errors.fullName) setErrors((prev) => ({ ...prev, fullName: undefined }));
+        }}
+        check={(value) => checkName(value, false)}
+        error={errors.fullName}
       />
       <TextField
         label="Email"
         type="email"
         autoComplete="email"
         optional
+        inputMode="email"
+        spellCheck={false}
         hint="Used for booking receipts once bookings open."
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        error={fieldErrors.email}
+        onChange={(e) => {
+          setEmail(e.target.value);
+          if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+        }}
+        check={(value) => checkEmail(value, false)}
+        error={errors.email}
       />
       <div className="flex flex-col gap-1">
         <p className="type-body-s font-semibold text-fg">Mobile number</p>

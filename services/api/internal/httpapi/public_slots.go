@@ -5,6 +5,7 @@ import (
 
 	"github.com/groomygaadi/api/internal/gen/api"
 	"github.com/groomygaadi/api/internal/platform/problem"
+	"github.com/groomygaadi/api/internal/slots"
 )
 
 func (s *Server) PublicListSlots(w http.ResponseWriter, r *http.Request, params api.PublicListSlotsParams) {
@@ -22,6 +23,9 @@ func (s *Server) PublicListSlots(w http.ResponseWriter, r *http.Request, params 
 	for _, d := range days {
 		opts := make([]api.SlotOption, 0, len(d.Slots))
 		for _, opt := range d.Slots {
+			if opt.Status != slots.StatusAvailable {
+				continue
+			}
 			hint := opt.RemainingHint
 			opts = append(opts, api.SlotOption{
 				SlotStart:     opt.SlotStart,

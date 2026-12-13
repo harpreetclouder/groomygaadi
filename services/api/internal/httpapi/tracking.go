@@ -67,6 +67,35 @@ func (s *Server) MechanicCheckInJob(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
+func (s *Server) MechanicCompleteJob(w http.ResponseWriter, r *http.Request) {
+	p, err := s.principal(r, "MECHANIC")
+	if err != nil {
+		problem.Write(w, r, err)
+		return
+	}
+	assignmentID, err := uuid.Parse(chi.URLParam(r, "assignment_id"))
+	if err != nil {
+		problem.Write(w, r, problem.Validation(problem.Field("assignment_id", "Invalid assignment_id.")))
+		return
+	}
+	res, err := s.d.Tracking.Complete(r.Context(), p.UserID, assignmentID)
+	if err != nil {
+		problem.Write(w, r, err)
+		return
+	}
+	if s.d.Notifications != nil {
+		_ = s.d.Notifications.Dispatch(
+			r.Context(),
+			"booking.service_completed:"+res.BookingID.String(),
+			res.CustomerUserID,
+			&res.BookingID,
+			"SERVICE_COMPLETED",
+			map[string]any{"ref": res.BookingRef},
+		)
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
 func (s *Server) MechanicPingLocation(w http.ResponseWriter, r *http.Request) {
 	p, err := s.principal(r, "MECHANIC")
 	if err != nil {

@@ -30,7 +30,7 @@ export default async function BookPage({ searchParams }: { searchParams: SearchP
         <p className="type-label text-fg-accent">Doorstep booking · South Bangalore</p>
         <h1 className="type-display-m">Book a service</h1>
         <p className="type-body text-fg-secondary">
-          Select your vehicle, address, and arrival window. No extra work starts without your approval.
+          Pick a date from 5 January 2027 and a 90-minute arrival window between 10:00 AM and 9:00 PM IST. No extra work starts without your approval.
         </p>
       </header>
       <BookingFlow services={services} initialServiceId={initialServiceId} />

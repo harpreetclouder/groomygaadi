@@ -1,32 +1,48 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@groomygaadi/ui";
+import { Button, checkUuid } from "@groomygaadi/ui";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api";
 
 interface OpsBooking {
   id: string;
   ref: string;
+  status: string;
   stage: string;
   slot_start: string;
   slot_end: string;
-  quoted_total_paise: number;
+  price_breakdown?: { total_paise?: number };
   zone_id: string;
   created_at: string;
 }
 
-function formatINR(paise: number) {
+function formatINR(paise?: number) {
+  if (typeof paise !== "number" || Number.isNaN(paise)) return "—";
   return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
 }
 
+const IST_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function istClock(iso: string) {
+  const shifted = new Date(new Date(iso).getTime() + (5 * 60 + 30) * 60 * 1000);
+  const hour24 = shifted.getUTCHours();
+  const hour12 = hour24 % 12 || 12;
+  return {
+    ymd: `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, "0")}-${String(shifted.getUTCDate()).padStart(2, "0")}`,
+    date: `${shifted.getUTCDate()} ${IST_MONTHS[shifted.getUTCMonth()]}`,
+    time: `${String(hour12).padStart(2, "0")}:${String(shifted.getUTCMinutes()).padStart(2, "0")} ${hour24 >= 12 ? "pm" : "am"}`,
+  };
+}
+
 function formatSlot(start: string, end: string) {
-  const s = new Date(start);
-  const e = new Date(end);
-  const date = s.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  const t1 = s.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-  const t2 = e.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-  return `${date} · ${t1}–${t2}`;
+  const s = istClock(start);
+  const e = istClock(end);
+  return `${s.date} · ${s.time}–${e.time}`;
+}
+
+function slotDateKey(start: string) {
+  return istClock(start).ymd;
 }
 
 export function DispatchBoard() {
@@ -70,6 +86,10 @@ export function DispatchBoard() {
     const trimmed = mechanicId.trim();
     if (!trimmed) {
       setError("Enter a mechanic UUID before assigning.");
+      return;
+    }
+    if (checkUuid(trimmed, "Enter a valid mechanic id.")) {
+      setError("Enter a valid mechanic id.");
       return;
     }
     setAssigningId(bookingId);
@@ -135,6 +155,43 @@ export function DispatchBoard() {
         </p>
       )}
 
+      {!authRequired && !loading && bookings.length > 0 ? (
+        <div className="mt-4 rounded-xs border border-line bg-surface-sunken p-3">
+          <p className="type-label text-fg-accent">Blocked calendar · 90-minute windows</p>
+          <p className="mt-1 type-body-s text-fg-secondary">
+            Confirmed bookings occupy these times. Customers no longer see the same windows.
+          </p>
+          <ul className="mt-3 flex flex-col gap-2">
+            {Object.entries(
+              bookings
+                .filter((b) => b.status === "CONFIRMED")
+                .reduce<Record<string, OpsBooking[]>>((acc, booking) => {
+                  const key = slotDateKey(booking.slot_start);
+                  acc[key] = [...(acc[key] ?? []), booking];
+                  return acc;
+                }, {}),
+            )
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([date, items]) => (
+                <li key={date} className="rounded-xs border border-line bg-surface px-3 py-2">
+                  <p className="type-readout-s font-semibold text-fg">{date}</p>
+                  <ul className="mt-1 flex flex-col gap-1">
+                    {items
+                      .slice()
+                      .sort((a, b) => a.slot_start.localeCompare(b.slot_start))
+                      .map((b) => (
+                        <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 type-body-s">
+                          <span className="font-mono text-fg-secondary">{formatSlot(b.slot_start, b.slot_end)}</span>
+                          <span className="font-mono text-fg">{b.ref}</span>
+                        </li>
+                      ))}
+                  </ul>
+                </li>
+              ))}
+          </ul>
+        </div>
+      ) : null}
+
       {authRequired ? (
         <div className="mt-3 rounded-xs border border-line bg-surface-sunken p-4">
           <p className="type-body-s font-medium text-fg">Staff session required</p>
@@ -172,7 +229,7 @@ export function DispatchBoard() {
                     {formatSlot(b.slot_start, b.slot_end)}
                   </td>
                   <td className="py-2.5 pr-3 text-right font-mono tabular-nums text-fg">
-                    {formatINR(b.quoted_total_paise)}
+                    {formatINR(b.price_breakdown?.total_paise)}
                   </td>
                   <td className="py-2.5 text-right">
                     <Button

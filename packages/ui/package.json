@@ -6,6 +6,7 @@
   "description": "GroomyGaadi design system: tokens, Tailwind v4 theme and shared React primitives (docs/design/DESIGN_SYSTEM.md).",
   "exports": {
     ".": "./src/index.ts",
+    "./validate": "./src/validate.ts",
     "./theme.css": "./src/theme.css",
     "./tokens.css": "./src/tokens.css"
   },

@@ -128,6 +128,7 @@ func (s *Server) MeConfirmBooking(w http.ResponseWriter, r *http.Request, params
 	var body struct {
 		HoldID             uuid.UUID `json:"hold_id"`
 		ProblemDescription *string   `json:"problem_description,omitempty"`
+		CouponCode         *string   `json:"coupon_code,omitempty"`
 	}
 	raw, err := readRawJSON(w, r, &body)
 	if err != nil {
@@ -145,7 +146,7 @@ func (s *Server) MeConfirmBooking(w http.ResponseWriter, r *http.Request, params
 		return
 	}
 
-	b, err := s.d.Bookings.Confirm(r.Context(), p.UserID, body.HoldID, body.ProblemDescription)
+	b, err := s.d.Bookings.Confirm(r.Context(), p.UserID, body.HoldID, body.ProblemDescription, body.CouponCode)
 	if err != nil {
 		problem.Write(w, r, err)
 		return
@@ -160,7 +161,30 @@ func (s *Server) MeConfirmBooking(w http.ResponseWriter, r *http.Request, params
 		`, evID, b.ID, p.UserID)
 	}
 	if s.d.Notifications != nil {
-		_ = s.d.Notifications.Dispatch(r.Context(), "booking.confirmed:"+b.ID.String(), p.UserID, &b.ID, "BOOKING_CONFIRMED", map[string]any{"ref": b.Ref})
+		_ = s.d.Notifications.Dispatch(r.Context(), "booking.confirmed:"+b.ID.String(), p.UserID, &b.ID, "BOOKING_CONFIRMED", map[string]any{
+			"ref": b.Ref, "total_paise": b.PriceBreakdown.TotalPaise, "discount_paise": b.PriceBreakdown.DiscountPaise,
+		})
+	}
+	if s.d.Dispatch != nil {
+		if assigned, err := s.d.Dispatch.OfferAvailableMechanic(r.Context(), b.ID); err == nil && assigned != nil && s.d.Notifications != nil {
+			var mechUserID uuid.UUID
+			if err := s.d.Pool.QueryRow(r.Context(), `SELECT user_id FROM mechanics WHERE id = $1`, assigned.MechanicID).Scan(&mechUserID); err == nil {
+				_ = s.d.Notifications.Dispatch(
+					r.Context(),
+					"assignment.share_location:"+assigned.ID.String(),
+					mechUserID,
+					&assigned.BookingID,
+					"MECHANIC_ASSIGNED_SHARE_LOCATION",
+					map[string]any{
+						"assignment_id": assigned.ID.String(),
+						"booking_ref":   assigned.BookingRef,
+						"slot_start":    assigned.ReservedFrom,
+						"slot_end":      assigned.ReservedTo,
+						"message":       "New job assigned. Accept and check in to share your live location with the customer.",
+					},
+				)
+			}
+		}
 	}
 	writeJSON(w, http.StatusCreated, out)
 }
